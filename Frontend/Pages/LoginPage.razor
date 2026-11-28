@@ -1,10 +1,13 @@
 ﻿@page "/login"
+@layout LoginLayout
 @inject NavigationManager nav
 @inject LoginService login
 
+<PageTitle>Login</PageTitle>
+
 <div class="login-page">
     <div class="login-box">
-        <h3>TaskSweeper</h3>
+        <h3>CleanSweeper</h3>
 
         <div class="mb-3">
             <label>Brugernavn</label>
@@ -46,18 +49,31 @@
 
     /* ClickLogin():
      * Kalder LoginService.UserLogin for at finde match med username && password i backend.
-     * Hvis der findes et match, returneres User.UserId og det første ord i User.Name.
-     * Hvis true, kaldes LoginService.SetUserSession
-     * (Nødt til at skrive userId.Value, fordi LoginService forventer en int -- .Value beregner heltalsværdien int-værdien)
-     * (nav.Uri, forceLoad: true): Navigerer til den aktuelle side og tvinger browser til at hente siden igen fra serveren.
+     * Der returneres et LoginResponse-objekt eller null. 
+     * Hvis ikke null, kaldes LoginService.SetUserSession med LoginResponse-objektet og bruger navigeres til hovedsiden.
+     * Hvis null, vises en fejlbesked.
      */
     private async Task ClickLogin()
     {
+        errorText = "";
+        string navString = "/";
         LoginResponse? user = await login.UserLogin(username, password);
 
         if (user != null)
         {
             await login.SetUserSession(user);
+            if(user.Role == "Admin")
+            {
+                navString = "/";
+            }
+            else if (user.Role == "Manager")
+            {
+                navString = "/dashboard";
+            }
+            else if (user.Role == "Assistant")
+            {
+                navString = "/workcalendar";
+            }
             nav.NavigateTo("/");
         }
         else
