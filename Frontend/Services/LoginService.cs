@@ -1,8 +1,8 @@
 ﻿using Core;
 using Blazored.SessionStorage;
 using System.Net.Http.Json;
-// @using System.Net.Http.Json i _Imports.razor gælder Razor-filer, men ikke automatisk dine almindelige .cs-filer.
-// Derfor skal vi selv tilføje <using System.Net.Http.Json>; i LoginService.cs, når vi bruger PostAsJsonAsync().
+// @using System.Net.Http.Json i _Imports.razor gælder Razor-filer, men ikke automatisk dine almindelige .cs-filer. Derfor skal vi selv tilføje <using System.Net.Http.Json>; i LoginService.cs, når vi bruger PostAsJsonAsync().
+
 
 
 /* HOW TO USE: 
@@ -127,16 +127,24 @@ namespace Frontend.Services
         }
 
         /* GetUserId():
-         * returnerer userId fra sessionStorage
+         * Returnerer userId fra sessionStorage
          */
         public async Task<int> GetUserId()
         {
             return await sessionStorage.GetItemAsync<int>("userId");
         }
 
+        /* GetUserRole():
+         * Returnerer brugerens rolle fra sessionStorage
+         */
+        public async Task<string?> GetUserRole()
+        {
+            return await sessionStorage.GetItemAsync<string?>("role");
+        }
+
         /* GetFirstName():
          * Returnerer fornavnet på brugeren fra sessionStorage
-         * Hvis det er null er det en tom string
+         * Hvis det er null returneres en tom string
          */
         public async Task<string> GetFirstName()
         {

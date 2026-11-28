@@ -1,4 +1,6 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
+﻿@inject LoginService login
+
+<div class="top-row ps-3 navbar navbar-dark">
     <div class="container-fluid">
         <a class="navbar-brand" href="">CleanSweeper</a>
         <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu">
@@ -9,30 +11,37 @@
 
 <div class="@NavMenuCssClass nav-scrollable" @onclick="ToggleNavMenu">
     <nav class="nav flex-column">
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="/" Match="NavLinkMatch.All">
-                <img src="icons/layout-dashboard.svg" class="nav-menu-icon" alt="" />
-                Dashboard
-            </NavLink>
-        </div>
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="cleaningtask">
-                <img src="icons/mop-sparkles.svg" class="nav-menu-icon" alt="" />
-                Rengøringsopgaver
-            </NavLink>
-        </div>
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="worktask">
-                <img src="icons/clipboard-check.svg" class="nav-menu-icon" alt="" />
-                Arbejdsopgaver
-            </NavLink>
-        </div>
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="workcalendar">
-                <img src="icons/calendar-days.svg" class="nav-menu-icon" alt="" />
-                Kalender
-            </NavLink>
-        </div>
+
+    @if(userRole == "Manager")
+        {
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="/dashboard" Match="NavLinkMatch.All">
+                    <img src="icons/layout-dashboard.svg" class="nav-menu-icon" alt="" />
+                    Dashboard
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="cleaningtask">
+                    <img src="icons/mop-sparkles.svg" class="nav-menu-icon" alt="" />
+                    Rengøringsopgaver
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="worktask">
+                    <img src="icons/clipboard-check.svg" class="nav-menu-icon" alt="" />
+                    Arbejdsopgaver
+                </NavLink>
+            </div>
+        }
+        @if (userRole == "Manager" || userRole == "Assistant")
+        {
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="workcalendar">
+                    <img src="icons/calendar-days.svg" class="nav-menu-icon" alt="" />
+                    Kalender
+                </NavLink>
+            </div>
+        }
     </nav>
 </div>
 
@@ -40,6 +49,14 @@
     private bool collapseNavMenu = true;
 
     private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
+
+    private string? userRole;
+
+    // Henter brugerns rolle via LoginService
+    protected override async Task OnInitializedAsync()
+    {
+        userRole = await login.GetUserRole();
+    }
 
     private void ToggleNavMenu()
     {

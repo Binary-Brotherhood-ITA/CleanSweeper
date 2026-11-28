@@ -1,4 +1,4 @@
-﻿@page "/login"
+﻿@page "/"
 @layout LoginLayout
 @inject NavigationManager nav
 @inject LoginService login
@@ -50,21 +50,23 @@
     /* ClickLogin():
      * Kalder LoginService.UserLogin for at finde match med username && password i backend.
      * Der returneres et LoginResponse-objekt eller null. 
-     * Hvis ikke null, kaldes LoginService.SetUserSession med LoginResponse-objektet og bruger navigeres til hovedsiden.
+     * Hvis ikke null:
+     * * * user.Role tilpasser den url, bruger navigeres hen til efter login
+     * * * * (Hvis ikke user.Role matcher en af de 3 godkendte roller, tilpasses errorText og der sker ikke mere)
+     * * * LoginService.SetUserSession kaldes med LoginResponse-objektet for at gemme info i sessionStorage
      * Hvis null, vises en fejlbesked.
      */
     private async Task ClickLogin()
     {
         errorText = "";
-        string navString = "/";
+        string navString = "/dashboard";
         LoginResponse? user = await login.UserLogin(username, password);
 
         if (user != null)
         {
-            await login.SetUserSession(user);
             if(user.Role == "Admin")
             {
-                navString = "/";
+                navString = "/dashboard";
             }
             else if (user.Role == "Manager")
             {
@@ -74,7 +76,13 @@
             {
                 navString = "/workcalendar";
             }
-            nav.NavigateTo("/");
+            else
+            {
+                errorText = "Fejl i brugerrettigheder, kontakt admin";
+                return;
+            }
+            await login.SetUserSession(user);
+            nav.NavigateTo(navString);
         }
         else
         {
