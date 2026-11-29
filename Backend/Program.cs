@@ -15,6 +15,7 @@ builder.Services.AddSwaggerGen();
 // Repositories 
 builder.Services.AddScoped<UserAccountRepository>();
 builder.Services.AddScoped<UserRepository>();
+builder.Services.AddScoped<CleaningTaskRepository>();
 
 // MongoDB
 var connectionString = builder.Configuration["MongoDB:ConnectionString"];
