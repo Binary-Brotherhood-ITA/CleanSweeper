@@ -12,7 +12,16 @@
 <div class="@NavMenuCssClass nav-scrollable" @onclick="ToggleNavMenu">
     <nav class="nav flex-column">
 
-    @if(userRole == "Manager")
+    @if(userRole == "Admin")
+        {
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="/useradm" Match="NavLinkMatch.All">
+                    <img src="icons/user.svg" class="nav-menu-icon" alt="" />
+                    Brugeradministration
+                </NavLink>
+            </div>
+        }
+        @if(userRole == "Manager")
         {
             <div class="nav-item px-3">
                 <NavLink class="nav-link" href="/dashboard" Match="NavLinkMatch.All">

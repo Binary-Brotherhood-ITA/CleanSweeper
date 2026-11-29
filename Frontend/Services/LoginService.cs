@@ -78,10 +78,8 @@ namespace Frontend.Services
             await sessionStorage.SetItemAsync("userId", user.UserID);
             await sessionStorage.SetItemAsync("username", user.Username);
             await sessionStorage.SetItemAsync("firstName", user.FirstName);
-            await sessionStorage.SetItemAsync("role", user.Role);
+            await sessionStorage.SetItemAsync("userRole", user.Role);
             await sessionStorage.SetItemAsync("isLoggedIn", true);
-
-            OnUserStateChanged?.Invoke();
         }
 
         /* Logout():
@@ -95,10 +93,8 @@ namespace Frontend.Services
             await sessionStorage.RemoveItemAsync("userId");
             await sessionStorage.RemoveItemAsync("username");
             await sessionStorage.RemoveItemAsync("firstName");
-            await sessionStorage.RemoveItemAsync("role");
+            await sessionStorage.RemoveItemAsync("userRole");
             await sessionStorage.RemoveItemAsync("isLoggedIn");
-
-            OnUserStateChanged?.Invoke();
         }
 
         /* IsLoggedIn():
@@ -114,9 +110,9 @@ namespace Frontend.Services
             int? userId = await sessionStorage.GetItemAsync<int?>("userId");
             string? username = await sessionStorage.GetItemAsync<string?>("username");
             string? firstName = await sessionStorage.GetItemAsync<string?>("firstName");
-            string? role = await sessionStorage.GetItemAsync<string?>("role");
+            string? userRole = await sessionStorage.GetItemAsync<string?>("userRole");
             bool isLoggedIn = await sessionStorage.GetItemAsync<bool>("isLoggedIn");
-            if (userId != null && username != null && firstName != null && role != null && isLoggedIn)
+            if (userId != null && username != null && firstName != null && userRole != null && isLoggedIn)
             {
                 return true;
             }
@@ -139,7 +135,7 @@ namespace Frontend.Services
          */
         public async Task<string?> GetUserRole()
         {
-            return await sessionStorage.GetItemAsync<string?>("role");
+            return await sessionStorage.GetItemAsync<string?>("userRole");
         }
 
         /* GetFirstName():
