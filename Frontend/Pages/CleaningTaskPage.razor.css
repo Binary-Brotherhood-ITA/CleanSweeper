@@ -1,0 +1,174 @@
+
+.cleaning-task-page {
+    padding: 20px 10px;
+    color: #193d46;
+    font-family: Arial, sans-serif;
+}
+
+h1 {
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+
+.subtitle {
+    font-size: 14px;
+    color: #54737a;
+}
+
+h2 {
+    font-size: 19px;
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+/* Oprettelse af rengøringsopgaver */
+
+.create-section {
+    margin-top: 30px;
+    margin-bottom: 40px;
+}
+
+.create-section label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #54737a;
+    margin-bottom: 6px;
+}
+
+.create-form {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.create-form input {
+    flex: 2;
+    min-width: 0;
+    padding: 12px;
+    background-color: #edf3f1;
+    color: #193d46;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    font-size: 14px;
+    outline: none;
+}
+
+.create-form input:focus {
+    border-color: #72b6a6;
+}
+
+/* Gem-knap */
+
+.save-button {
+    flex: 1;
+    padding: 12px;
+    background-color: #c9e8df;
+    color: #195c55;
+    border: none;
+    border-radius: 7px;
+    font-weight: 600;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.save-button:hover {
+    background-color: #afdcd0;
+}
+
+.save-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Oversigt over rengøringsopgaver */
+
+.cleaning-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    text-align: left;
+}
+
+.cleaning-table th {
+    background-color: #eaf1ef;
+    color: #54737a;
+    padding: 12px;
+    font-size: 11px;
+    text-transform: uppercase;
+}
+
+.cleaning-table th:first-child {
+    border-radius: 6px 0 0 6px;
+    width: 50%;
+}
+
+.cleaning-table th:last-child {
+    border-radius: 0 6px 6px 0;
+}
+
+.cleaning-table td {
+    padding: 12px;
+    font-size: 13px;
+    color: #29404e;
+}
+
+.cleaning-table td:first-child {
+    font-weight: 600;
+}
+
+.cleaning-table tbody tr:hover {
+    background-color: #edf3f1;
+}
+
+/* Slet-knap til US-14 */
+
+.delete-button {
+    background: none;
+    border: none;
+    padding: 0;
+    color: #17675f;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.delete-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Beskeder */
+
+.error-message {
+    color: #b42318;
+    font-size: 13px;
+    margin-top: 10px;
+}
+
+.success-message {
+    color: #17675f;
+    font-size: 13px;
+    margin-top: 10px;
+}
+
+/* Responsivt design til mobil */
+
+@media (max-width: 600px) {
+    .create-form {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .save-button {
+        width: 100%;
+        text-align: center;
+    }
+
+    .cleaning-task-page {
+        padding: 10px 0;
+    }
+}

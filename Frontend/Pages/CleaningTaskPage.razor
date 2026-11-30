@@ -1,8 +1,174 @@
 ﻿@page "/cleaningtask"
+@inject HttpClient Http
 
-<PageTitle>Cleaning Tasks</PageTitle>
+<PageTitle>Rengøringsopgaver</PageTitle>
 
-<h1>Rengøringsopgaver</h1>
+<div class="cleaning-task-page">
 
-// ADMINISTRATION AF RENGØRINGSOPGAVER UNDER CONSTRUCTION //
+    <h1>Rengøringsopgaver</h1>
+    <p class="subtitle">Administrer rengøringsopgaver</p>
 
+    <section class="create-section">
+
+        <h2>Opret rengøringsopgave</h2>
+
+        <label for="taskName">Opgavenavn</label>
+
+        <div class="create-form">
+
+            <input id="taskName"
+                   type="text"
+                   placeholder="Indtast opgavenavn"
+                   maxlength="100"
+                   @bind="taskName"
+                   @bind:event="oninput" />
+
+            <button class="save-button"
+                    @onclick="CreateCleaningTask"
+                    disabled="@isSaving">
+                Gem opgave
+            </button>
+
+        </div>
+
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <p class="error-message">@errorMessage</p>
+        }
+
+        @if (!string.IsNullOrEmpty(successMessage))
+        {
+            <p class="success-message">@successMessage</p>
+        }
+
+    </section>
+
+    <section class="overview-section">
+
+        <h2>Rengøringsopgaver</h2>
+
+        <table class="cleaning-table">
+
+            <thead>
+                <tr>
+                    <th>Opgavenavn</th>
+                    <th>Handling</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                @foreach (CleaningTask task in cleaningTasks)
+                {
+                    <tr>
+                        <td>@task.Name</td>
+
+                        <td>
+                            @* Slet-funktion implementeres i US-14 *@
+                            <button class="delete-button" disabled>
+                                Slet
+                            </button>
+                        </td>
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+
+        @if (cleaningTasks.Count == 0)
+        {
+            <p class="subtitle">Ingen rengøringsopgaver at vise.</p>
+        }
+
+    </section>
+
+</div>
+
+@code {
+
+    // Indeholder alle rengøringsopgaver fra databasen
+    private List<CleaningTask> cleaningTasks = new List<CleaningTask>();
+
+    // Indeholder navnet, som manageren indtaster
+    private string taskName = "";
+
+    // Beskeder til brugeren
+    private string errorMessage = "";
+    private string successMessage = "";
+
+    // Forhindrer gentagne klik under oprettelse
+    private bool isSaving = false;
+
+    // Kaldes automatisk, når siden indlæses
+    protected override async Task OnInitializedAsync()
+    {
+        await GetCleaningTasks();
+    }
+
+    // Henter alle rengøringsopgaver gennem API'et
+    private async Task GetCleaningTasks()
+    {
+        try
+        {
+            cleaningTasks = await Http.GetFromJsonAsync<List<CleaningTask>>("api/cleaningtask") ?? new List<CleaningTask>();
+        }
+        catch (Exception)
+        {
+            errorMessage = "Kunne ikke hente rengøringsopgaver.";
+        }
+    }
+
+    // Opretter en ny rengøringsopgave
+    private async Task CreateCleaningTask()
+    {
+        errorMessage = "";
+        successMessage = "";
+
+        // Kontrollerer, at manageren har indtastet et navn
+        if (string.IsNullOrWhiteSpace(taskName))
+        {
+            errorMessage = "Du skal indtaste et opgavenavn.";
+            return;
+        }
+
+        isSaving = true;
+
+        try
+        {
+            // Opretter et CleaningTask-objekt
+            CleaningTask newTask = new CleaningTask
+            {
+                Name = taskName.Trim()
+            };
+
+            // Sender objektet til backend gennem HTTP POST
+            HttpResponseMessage response =
+                await Http.PostAsJsonAsync("api/cleaningtask", newTask);
+
+            // Kontrollerer, om opgaven blev oprettet
+            if (response.IsSuccessStatusCode)
+            {
+                successMessage = "Rengøringsopgaven er oprettet.";
+
+                // Tømmer inputfeltet
+                taskName = "";
+
+                // Opdaterer listen med rengøringsopgaver
+                await GetCleaningTasks();
+            }
+            else
+            {
+                errorMessage = "Rengøringsopgaven kunne ikke oprettes.";
+            }
+        }
+        catch (Exception)
+        {
+            errorMessage = "Kunne ikke oprette forbindelse til serveren.";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+}
