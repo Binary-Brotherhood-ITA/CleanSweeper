@@ -30,6 +30,11 @@ builder.Services.AddSwaggerGen();
 // Repositories 
 builder.Services.AddScoped<UserAccountRepository>();
 builder.Services.AddScoped<UserRepository>();
+<<<<<<< Updated upstream
+=======
+builder.Services.AddScoped<CleaningTaskRepository>();
+builder.Services.AddScoped<WorkTaskRepository>();
+>>>>>>> Stashed changes
 
 // MongoDB
 var connectionString = builder.Configuration["MongoDB:ConnectionString"];
