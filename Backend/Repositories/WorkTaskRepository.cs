@@ -24,6 +24,12 @@ namespace Backend.Repositories
             return _worktasks.Find(_ => true).ToList();
         }
 
+
+
+        // TODO: GetWorkTaskByID(int id)
+
+
+
         // Opretter WorkTask
         public bool CreateWorkTask(WorkTask workTask)
         {
@@ -53,5 +59,11 @@ namespace Backend.Repositories
                 return false;
             }
         }
+
+
+        // TODO: CreateWorkTask(WorkTask workTask)
+        // TODO: UpdateWorkTask(WorkTask workTask)
+        // TODO: DeleteWorkTask(int id)
+
     }
 }

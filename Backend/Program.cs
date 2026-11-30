@@ -34,6 +34,7 @@ builder.Services.AddScoped<CleaningTaskRepository>();
 builder.Services.AddScoped<WorkTaskRepository>();
 builder.Services.AddScoped<RoomRepository>();
 
+
 // MongoDB
 var connectionString = builder.Configuration["MongoDB:ConnectionString"];
 var mongoClient = new MongoClient(connectionString);

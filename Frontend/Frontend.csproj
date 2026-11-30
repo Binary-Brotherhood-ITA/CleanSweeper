@@ -18,6 +18,7 @@
     </ItemGroup>
 
     <ItemGroup>
+      <Folder Include="Components\Shared\" />
       <Folder Include="wwwroot\sample-data\" />
     </ItemGroup>
 
