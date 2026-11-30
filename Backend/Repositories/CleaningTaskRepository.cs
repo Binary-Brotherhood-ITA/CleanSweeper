@@ -1,3 +1,4 @@
+using System;
 using MongoDB.Driver;
 using Core;
 
@@ -36,13 +37,41 @@ namespace Backend.Repositories
             return cleaningTask;
         }
         
-        /* Modtager et CleaningTask objekt.
-         * InsertOne() indsætter objektet som et dokument
-         * i CleaningTasks collection i MongoDB.
+        /* Opretter en rengøringsopgave med et automatisk ID.
+         * Finder det højeste eksisterende ID og lægger 1 til.
+         * Returnerer true ved succes og false ved databasefejl.
          */
-        public void Create(CleaningTask cleaningTask)
+        public bool Create(CleaningTask cleaningTask)
         {
-            _cleaningtasks.InsertOne(cleaningTask);
+            try
+            {
+                // Finder rengøringsopgaven med det højeste ID
+                CleaningTask? highestCleaningTask = _cleaningtasks.Find(task => true)
+                    .SortByDescending(task => task.Id).FirstOrDefault();
+
+                // Starter med ID 1
+                int nextId = 1;
+
+                // Lægger 1 til det højeste eksisterende ID
+                if (highestCleaningTask != null)
+                {
+                    nextId = highestCleaningTask.Id + 1;
+                }
+
+                // Tildeler rengøringsopgaven det nye ID
+                cleaningTask.Id = nextId;
+
+                // Gemmer rengøringsopgaven i MongoDB
+                _cleaningtasks.InsertOne(cleaningTask);
+
+                return true;
+            }
+            catch (MongoException ex)
+            {
+                // Viser databasefejlen i konsollen
+                Console.WriteLine("MongoDB fejl: " + ex.Message);
+                return false;
+            }
         }
         
         /* Modtager id på den rengøringsopgave, der skal slettes.

@@ -9,14 +9,18 @@ namespace Backend.Controllers
     public class CleaningTaskController : ControllerBase
     {
         private readonly CleaningTaskRepository ctr;
-
+        private readonly RoomRepository rr;
+        
+        
         /* Constructor:
-         * Modtager CleaningTaskRepository gennem Dependency Injection.
-         * Gemmer repositoryet i feltet ctr.
+         * Modtager begge repositories gennem Dependency Injection.
+         * Gemmer CleaningTaskRepository i feltet ctr.
+         * Gemmer RoomRepository i feltet rr.
          */
-        public CleaningTaskController(CleaningTaskRepository cleaningTaskRepository)
+        public CleaningTaskController(CleaningTaskRepository cleaningTaskRepository, RoomRepository roomRepository)
         {
             ctr = cleaningTaskRepository;
+            rr = roomRepository;
         }
         
         /* HttpGet:
@@ -53,39 +57,58 @@ namespace Backend.Controllers
         }
         
         /* HttpPost:
-         * Modtager et CleaningTask objekt fra HTTP-request.
-         * Kalder CleaningTaskRepository.Create().
-         * Gemmer rengøringsopgaven i databasen gennem repositoryet.
-         * Returnerer Ok() med den oprettede rengøringsopgave.
+         * Kontrollerer, om rengøringsopgaven har et gyldigt navn.
+         * Kalder Create() i repositoryet.
+         * Returnerer Ok() ved succes eller StatusCode(500) ved databasefejl.
          */
         [HttpPost]
         public IActionResult Create(CleaningTask cleaningTask)
         {
-            ctr.Create(cleaningTask);
-            return Ok(cleaningTask);
+            // Kontrollerer, om navnet er tomt
+            if (string.IsNullOrWhiteSpace(cleaningTask.Name))
+            {
+                return BadRequest("Rengøringsopgaven skal have et navn.");
+            }
+
+            bool created = ctr.Create(cleaningTask);
+
+            if (created == true)
+            {
+                return Ok(cleaningTask);
+            }
+            else
+            {
+                return StatusCode(500);
+            }
         }
         
         /* HttpDelete:
-         * Modtager id på den rengøringsopgave, der skal slettes.
-         * Kalder GetById() for at kontrollere, om opgaven findes.
-         * Hvis opgaven findes, kaldes Delete(), og der returneres Ok().
-         * Ellers returneres NotFound().
+         * Kontrollerer, om rengøringsopgaven eksisterer.
+         * Kontrollerer, om opgaven er tilknyttet et lokale.
+         * Hvis opgaven ikke anvendes, slettes den fra databasen.
          */
         [HttpDelete("{id}")]
         public IActionResult Delete(int id)
         {
             CleaningTask? cleaningTask = ctr.GetById(id);
 
-            if (cleaningTask != null)
-            {
-                ctr.Delete(id);
-                return Ok();
-            }
-            else
+            if (cleaningTask == null)
             {
                 return NotFound();
             }
+
+            bool inUse = rr.IsCleaningTaskInUse(id);
+
+            if (inUse == true)
+            {
+                return Conflict("Rengøringsopgaven er tilknyttet et lokale.");
+            }
+
+            ctr.Delete(id);
+
+            return Ok();
         }
+        
     }
     
     
