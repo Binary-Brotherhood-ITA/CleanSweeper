@@ -118,7 +118,8 @@ else
     private bool isManager;
     private bool isSaving;
     private bool saveUncertain;
-
+    //=> beregner værdien, hver gang du bruger FormLocked.
+    // hvis vi brugte = skal man refresh siden før den ændre status 
     private bool FormLocked => isSaving || workTask.Id != 0 || saveUncertain;
 
     // Henter rengøringsopgaver fra databasen
@@ -130,8 +131,7 @@ else
 
         try
         {
-            cleaningTasks = await Http.GetFromJsonAsync<List<CleaningTask>>("api/cleaningtask")
-                            ?? new List<CleaningTask>();
+            cleaningTasks = await Http.GetFromJsonAsync<List<CleaningTask>>("api/cleaningtask") ?? new List<CleaningTask>();
         }
         catch
         {
