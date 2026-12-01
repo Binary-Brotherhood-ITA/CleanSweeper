@@ -13,14 +13,12 @@ namespace Backend.Controllers
         
         
         /* Constructor:
-         * Modtager begge repositories gennem Dependency Injection.
+         * Modtager repository gennem Dependency Injection.
          * Gemmer CleaningTaskRepository i feltet ctr.
-         * Gemmer RoomRepository i feltet rr.
          */
-        public CleaningTaskController(CleaningTaskRepository cleaningTaskRepository, RoomRepository roomRepository)
+        public CleaningTaskController(CleaningTaskRepository cleaningTaskRepository)
         {
             ctr = cleaningTaskRepository;
-            rr = roomRepository;
         }
         
         /* HttpGet:

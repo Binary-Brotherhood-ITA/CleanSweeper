@@ -238,13 +238,6 @@
                 await GetCleaningTasks();
             }
 
-            // Rengøringsopgaven er tilknyttet et lokale (409)
-            else if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
-            {
-                errorMessage =
-                    "Rengøringsopgaven kan ikke slettes, da den er tilknyttet et lokale.";
-            }
-
             // Rengøringsopgaven findes ikke (404)
             else if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
             {

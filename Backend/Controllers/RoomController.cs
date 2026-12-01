@@ -19,10 +19,7 @@ namespace Backend.Controllers
          * Gemmer WorkTaskRepository i feltet wtr.
          * Gemmer CleaningTaskRepository i feltet ctr.
          */
-        public RoomController(
-            RoomRepository roomRepository,
-            WorkTaskRepository workTaskRepository,
-            CleaningTaskRepository cleaningTaskRepository)
+        public RoomController(RoomRepository roomRepository, WorkTaskRepository workTaskRepository, CleaningTaskRepository cleaningTaskRepository)
         {
             rr = roomRepository;
             wtr = workTaskRepository;
