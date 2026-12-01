@@ -1,7 +1,262 @@
-﻿@page "/worktask"
+﻿
+@page "/worktask"
+@inject HttpClient Http
+@inject LoginService login
 
-<PageTitle>Work Tasks</PageTitle>
+<PageTitle>Opret arbejdsopgave</PageTitle>
 
-<h1>Arbejdsopgaver</h1>
+@if (isManager)
+{
+    <div class="work-task-page">
+        <h1>Opret arbejdsopgave</h1>
+        <p class="subtitle">Sammensæt en arbejdsopgave med adresse, lokaler og rengøringsopgaver</p>
 
-// ADMINISTRATION AF ARBEJDSOPGAVER UNDER CONSTRUCTION //
+        <fieldset disabled="@FormLocked">
+            <div class="form-grid">
+                <div class="form-column">
+                    <label>1. Indtast adresse</label>
+                    <input @bind="workTask.Address" placeholder="Indtast adresse..." />
+
+                    <label>2. Indtast kontaktperson</label>
+                    <input @bind="workTask.ContactName" placeholder="Kontaktperson..." />
+
+                    <label>3. Indtast kontaktnummer</label>
+                    <input @bind="workTask.ContactPhone" placeholder="Kontaktnummer..." />
+
+                    <textarea @bind="workTask.WorkTaskNote" placeholder="Særlige forhold..."></textarea>
+                </div>
+
+                <div class="form-column time-column">
+                    <label>Estimeret arbejdstid (min.)</label>
+                    <input type="number" min="0" @bind="workTask.EstWorkTime" placeholder="90" />
+                </div>
+            </div>
+
+            <h2>4. Tilknyt lokaler og rengøringsopgaver</h2>
+
+            <div class="form-grid">
+                <div class="form-column">
+                    <input @bind="room.Name" placeholder="Indtast navn på lokale..." />
+                    <input @bind="room.Type" placeholder="Indtast type..." />
+                    <input type="number" min="1" @bind="room.Area" placeholder="Indtast gulvareal..." />
+                    <textarea @bind="room.RoomNote" placeholder="Særlige forhold i lokalet..."></textarea>
+
+                    <label>Valgte rengøringsopgaver:</label>
+
+                    @foreach (int id in room.CleaningTaskIDs)
+                    {
+                        <div class="item-row">
+                            <span>@GetCleaningTaskName(id)</span>
+                            <button @onclick="() => room.CleaningTaskIDs.Remove(id)">Fjern</button>
+                        </div>
+                    }
+
+                    <button @onclick="AddRoom">Gem lokale</button>
+                </div>
+
+                <div class="form-column">
+                    <label>Servicepakker</label>
+                    <select disabled>
+                        <option>Kommer senere</option>
+                    </select>
+
+                    <label>Rengøringsopgaver</label>
+                    <div class="item-row">
+                        <select @bind="selectedTaskId">
+                            <option value="0">Vælg rengøringsopgave</option>
+                            @foreach (CleaningTask task in cleaningTasks)
+                            {
+                                <option value="@task.Id">@task.Name</option>
+                            }
+                        </select>
+                        <button @onclick="AddCleaningTask">Tilføj</button>
+                    </div>
+                </div>
+            </div>
+
+            <h2>Tilføjede lokaler</h2>
+
+            @foreach (Room item in rooms)
+            {
+                <div class="room-card">
+                    <div class="item-row">
+                        <strong>@item.Name - @item.Type - @item.Area m²</strong>
+                        <button @onclick="() => rooms.Remove(item)">Fjern</button>
+                    </div>
+                    @foreach (int id in item.CleaningTaskIDs)
+                    {
+                        <div>@GetCleaningTaskName(id)</div>
+                    }
+                </div>
+            }
+        </fieldset>
+
+        <p class="message">@message</p>
+
+        <div class="bottom-buttons">
+            <button @onclick="ResetForm" disabled="@FormLocked">Annuller</button>
+            <button @onclick="SaveWorkTask" disabled="@(isSaving || saveUncertain)">
+                @(workTask.Id == 0 ? "Gem arbejdsopgave" : "Gem resterende lokaler")
+            </button>
+        </div>
+    </div>
+}
+else
+{
+    <p>Indlæser eller ingen adgang til siden.</p>
+}
+
+@code {
+    private WorkTask workTask = new WorkTask { Address = "" };
+    private Room room = new Room { Name = "", Type = "" };
+
+    private List<Room> rooms = new List<Room>();
+    private List<CleaningTask> cleaningTasks = new List<CleaningTask>();
+
+    private int selectedTaskId = 0;
+    private string message = "";
+    private bool isManager;
+    private bool isSaving;
+    private bool saveUncertain;
+
+    private bool FormLocked => isSaving || workTask.Id != 0 || saveUncertain;
+
+    // Henter rengøringsopgaver fra databasen
+    protected override async Task OnInitializedAsync()
+    {
+        isManager = await login.IsLoggedIn() && await login.GetUserRole() == "Manager";
+
+        if (!isManager) return;
+
+        try
+        {
+            cleaningTasks = await Http.GetFromJsonAsync<List<CleaningTask>>("api/cleaningtask")
+                            ?? new List<CleaningTask>();
+        }
+        catch
+        {
+            message = "Kunne ikke hente rengøringsopgaver.";
+        }
+    }
+
+    // Finder rengøringsopgavens navn
+    private string GetCleaningTaskName(int id)
+    {
+        return cleaningTasks.Find(t => t.Id == id)?.Name ?? "Ukendt opgave";
+    }
+
+    // Tilføjer rengøringsopgaven til lokalet
+    private void AddCleaningTask()
+    {
+        if (selectedTaskId != 0 && !room.CleaningTaskIDs.Contains(selectedTaskId))
+        {
+            room.CleaningTaskIDs.Add(selectedTaskId);
+            selectedTaskId = 0;
+        }
+    }
+
+    // Tilføjer lokalet til listen
+    private void AddRoom()
+    {
+        if (string.IsNullOrWhiteSpace(room.Name) ||
+            string.IsNullOrWhiteSpace(room.Type) ||
+            room.Area <= 0 || room.CleaningTaskIDs.Count == 0)
+        {
+            message = "Udfyld lokalets oplysninger og vælg rengøringsopgaver.";
+            return;
+        }
+
+        rooms.Add(room);
+        room = new Room { Name = "", Type = "" };
+        selectedTaskId = 0;
+        message = "";
+    }
+
+    // Gemmer arbejdsopgaven og dens lokaler i databasen
+    private async Task SaveWorkTask()
+    {
+        if (isSaving || saveUncertain || !isManager) return;
+
+        if (workTask.Id == 0 &&
+            (string.IsNullOrWhiteSpace(workTask.Address) || rooms.Count == 0 ||
+             workTask.EstWorkTime < 0))
+        {
+            message = "Indtast adresse, tilføj et lokale og kontrollér arbejdstiden.";
+            return;
+        }
+
+        if (workTask.Id == 0 &&
+            (!string.IsNullOrWhiteSpace(room.Name) || !string.IsNullOrWhiteSpace(room.Type) ||
+             !string.IsNullOrWhiteSpace(room.RoomNote) || room.Area != 0 ||
+             room.CleaningTaskIDs.Count > 0 || selectedTaskId != 0))
+        {
+            message = "Husk at trykke Gem lokale først.";
+            return;
+        }
+
+        isSaving = true;
+
+        try
+        {
+            if (workTask.Id == 0)
+            {
+                workTask.CreatedByUserID = await login.GetUserId();
+
+                var response = await Http.PostAsJsonAsync("api/worktask", workTask);
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    message = "Arbejdsopgaven kunne ikke gemmes.";
+                    return;
+                }
+
+                WorkTask? created = await response.Content.ReadFromJsonAsync<WorkTask>();
+
+                if (created == null || created.Id <= 0)
+                {
+                    saveUncertain = true;
+                    message = "Arbejdsopgaven kan være gemt, men ID mangler.";
+                    return;
+                }
+
+                workTask.Id = created.Id;
+            }
+
+            while (rooms.Count > 0)
+            {
+                rooms[0].WorkTaskID = workTask.Id;
+                var response = await Http.PostAsJsonAsync("api/room", rooms[0]);
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    message = "Arbejdsopgaven er gemt, men et lokale kunne ikke gemmes.";
+                    return;
+                }
+
+                rooms.RemoveAt(0);
+            }
+
+            ResetForm();
+            message = "Arbejdsopgaven er oprettet!";
+        }
+        catch
+        {
+            saveUncertain = true;
+            message = "Gemningen kunne ikke bekræftes. Kontrollér databasen.";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    // Nulstiller formularen
+    private void ResetForm()
+    {
+        workTask = new WorkTask { Address = "" };
+        room = new Room { Name = "", Type = "" };
+        rooms.Clear();
+        selectedTaskId = 0;
+        message = "";
+    }
+}

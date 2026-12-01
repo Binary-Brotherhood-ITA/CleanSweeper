@@ -1,0 +1,117 @@
+﻿
+.work-task-page {
+    padding: 20px 10px;
+    color: #193d46;
+    font-family: Arial, sans-serif;
+    max-width: 1200px;
+}
+
+h1 {
+    font-size: 30px;
+    font-weight: 700;
+}
+
+h2 {
+    font-size: 15px;
+    color: #54737a;
+    margin: 20px 0 10px;
+}
+
+.subtitle, label {
+    font-size: 14px;
+    color: #54737a;
+}
+
+label {
+    font-weight: 600;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+}
+
+.form-column {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.time-column {
+    padding-top: 85px;
+}
+
+input, select, textarea, button {
+    background: #edf3f1;
+    color: #193d46;
+    border: none;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 14px;
+}
+
+input, select, textarea {
+    width: 100%;
+}
+
+textarea {
+    min-height: 60px;
+}
+
+button {
+    color: #17675f;
+    background: #e6efec;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+    background: #c9e8df;
+}
+
+button:disabled, select:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.item-row, .bottom-buttons {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+}
+
+.room-card {
+    background: #edf3f1;
+    padding: 12px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+}
+
+.bottom-buttons {
+    margin-top: 20px;
+}
+
+.bottom-buttons button {
+    min-width: 150px;
+}
+
+.message {
+    margin-top: 15px;
+    font-size: 14px;
+}
+
+@media (max-width: 768px) {
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .time-column {
+        padding-top: 0;
+    }
+
+    .bottom-buttons {
+        flex-wrap: wrap;
+    }
+}
