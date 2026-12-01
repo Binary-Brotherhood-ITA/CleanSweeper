@@ -84,8 +84,7 @@ namespace Backend.Controllers
         
         /* HttpDelete:
          * Kontrollerer, om rengøringsopgaven eksisterer.
-         * Kontrollerer, om opgaven er tilknyttet et lokale.
-         * Hvis opgaven ikke anvendes, slettes den fra databasen.
+         * Hvis opgaven eksistere slettes den fra databasen.
          */
         [HttpDelete("{id}")]
         public IActionResult Delete(int id)
@@ -95,13 +94,6 @@ namespace Backend.Controllers
             if (cleaningTask == null)
             {
                 return NotFound();
-            }
-
-            bool inUse = rr.IsCleaningTaskInUse(id);
-
-            if (inUse == true)
-            {
-                return Conflict("Rengøringsopgaven er tilknyttet et lokale.");
             }
 
             ctr.Delete(id);
