@@ -27,7 +27,11 @@ namespace Backend.Repositories
 
 
 
-        // TODO: GetWorkTaskByID(int id)
+        // Henter en arbejdsopgave ud fra dens ID
+        public WorkTask? GetWorkTaskByID(int id)
+        {
+            return _worktasks.Find(w => w.Id == id).FirstOrDefault();
+        }
 
 
 
@@ -61,6 +65,7 @@ namespace Backend.Repositories
             }
         }
 
+        
 
         // TODO: CreateWorkTask(WorkTask workTask)
         // TODO: UpdateWorkTask(WorkTask workTask)

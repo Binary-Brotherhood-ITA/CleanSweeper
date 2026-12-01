@@ -101,9 +101,8 @@ namespace Backend.Controllers
                 return BadRequest("Lokalet skal have en type.");
             }
 
-            // Kontrollerer, om arbejdsopgaven eksisterer
-            List<WorkTask> workTasks = wtr.GetAllWorkTasks();
-            WorkTask? workTask = workTasks.Find(w => w.Id == room.WorkTaskID);
+            // Kontrollerer, om den tilhørende arbejdsopgave eksisterer
+            WorkTask? workTask = wtr.GetWorkTaskByID(room.WorkTaskID);
 
             if (workTask == null)
             {
