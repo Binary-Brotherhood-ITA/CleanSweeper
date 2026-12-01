@@ -33,12 +33,12 @@ namespace Backend.Controllers
             }
 
             // Gemmer arbejdsopgaven i databasen
-            bool created = wtr.CreateWorkTask(workTask);
+            WorkTask? created = wtr.CreateWorkTask(workTask);
 
-            if (created)
+            if (created != null)
             {
                 // Returnerer arbejdsopgaven med det genererede ID
-                return Ok(workTask);
+                return Ok(created);
             }
             else
             {

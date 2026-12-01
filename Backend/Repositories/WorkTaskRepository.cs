@@ -9,11 +9,11 @@ namespace Backend.Repositories
     {
         private readonly IMongoCollection<WorkTask> _worktasks;
 
-        /*Constructor:
-         * 1. Opretter en klient med conneectionString
-         * 2. Vælger databasen
-         * 3. Vælger collection og gemmer den i feltet _worktasks
-         */
+        /* Constructor:
+        * 1. Modtager databasen gennem Dependency Injection.
+        * 2. Vælger WorkTasks collection i databasen.
+        * 3. Gemmer collection i feltet _worktasks.
+        */
         public WorkTaskRepository(IMongoDatabase database)
         {
             _worktasks = database.GetCollection<WorkTask>("WorkTasks");
@@ -36,7 +36,7 @@ namespace Backend.Repositories
 
 
         // Opretter WorkTask
-        public bool CreateWorkTask(WorkTask workTask)
+        public WorkTask? CreateWorkTask(WorkTask workTask)
         {
             // Try betyder, at programmet forsøger at udføre koden. Hvis koden lykkes, fortsætter programmet normalt. Ellers fortsættes ved catch.
             try
@@ -55,19 +55,18 @@ namespace Backend.Repositories
                 // Gemmer den nye WorkTask i MongoDB
                 _worktasks.InsertOne(workTask);
 
-                return true;
+                return workTask;
             }
             catch (MongoException ex)
             {
                 // Viser databasefejlen
                 Console.WriteLine("MongoDB fejl: " + ex.Message);
-                return false;
+                return null;
             }
         }
 
         
 
-        // TODO: CreateWorkTask(WorkTask workTask)
         // TODO: UpdateWorkTask(WorkTask workTask)
         // TODO: DeleteWorkTask(int id)
 
