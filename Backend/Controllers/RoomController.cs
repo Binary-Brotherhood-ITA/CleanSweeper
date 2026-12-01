@@ -10,13 +10,13 @@ namespace Backend.Controllers
     public class RoomController : ControllerBase
     {
         private readonly RoomRepository rr;
-        private readonly WorkTaskRepository wr;
+        private readonly WorkTaskRepository wtr;
         private readonly CleaningTaskRepository ctr;
 
         /* Constructor:
          * Modtager tre repositories gennem Dependency Injection.
          * Gemmer RoomRepository i feltet rr.
-         * Gemmer WorkTaskRepository i feltet wr.
+         * Gemmer WorkTaskRepository i feltet wtr.
          * Gemmer CleaningTaskRepository i feltet ctr.
          */
         public RoomController(
@@ -25,7 +25,7 @@ namespace Backend.Controllers
             CleaningTaskRepository cleaningTaskRepository)
         {
             rr = roomRepository;
-            wr = workTaskRepository;
+            wtr = workTaskRepository;
             ctr = cleaningTaskRepository;
         }
         
@@ -103,7 +103,7 @@ namespace Backend.Controllers
             }
             
             // Kontrollerer, om arbejdsopgaven eksisterer
-            List<WorkTask> workTasks = wr.GetAllWorkTasks();
+            List<WorkTask> workTasks = wtr.GetAllWorkTasks();
 
             WorkTask? workTask = workTasks.Find(w => w.Id == room.WorkTaskID);
 
