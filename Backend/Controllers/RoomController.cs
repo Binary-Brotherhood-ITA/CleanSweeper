@@ -25,7 +25,7 @@ namespace Backend.Controllers
             wtr = workTaskRepository;
             ctr = cleaningTaskRepository;
         }
-        
+
         /* HttpGet:
          * Kalder RoomRepository.GetAll().
          * Modtager en liste af alle lokaler.
@@ -37,7 +37,7 @@ namespace Backend.Controllers
             List<Room> rooms = rr.GetAll();
             return Ok(rooms);
         }
-        
+
         /* HttpGet:
          * Modtager id på det ønskede lokale.
          * Kalder RoomRepository.GetById().
@@ -58,7 +58,7 @@ namespace Backend.Controllers
                 return NotFound();
             }
         }
-        
+
         /* HttpGet:
          * Modtager id på en arbejdsopgave.
          * Kalder RoomRepository.GetByWorkTaskId().
@@ -71,12 +71,14 @@ namespace Backend.Controllers
             List<Room> rooms = rr.GetByWorkTaskId(workTaskId);
             return Ok(rooms);
         }
-        
+
         /* HttpPost:
-         * Modtager et Room objekt fra HTTP-request.
-         * Kontrollerer lokalets navn, areal og type.
-         * Kalder Create() i RoomRepository.
-         * Returnerer Ok() ved succes eller StatusCode(500) ved databasefejl.
+         * Modtager et Room-objekt fra HTTP-requesten.
+         * Kontrollerer lokalets navn, areal, type og arbejdsopgave.
+         * Kontrollerer de valgte rengøringsopgaver mod kataloget.
+         * Gemmer kopier af de godkendte rengøringsopgaver i lokalet (embedding).
+         * Returnerer BadRequest() ved ugyldige oplysninger.
+         * Returnerer Ok() med lokalet ved succes eller StatusCode(500) ved databasefejl.
          */
         [HttpPost]
         public IActionResult Create(Room room)
@@ -98,10 +100,9 @@ namespace Backend.Controllers
             {
                 return BadRequest("Lokalet skal have en type.");
             }
-            
+
             // Kontrollerer, om arbejdsopgaven eksisterer
             List<WorkTask> workTasks = wtr.GetAllWorkTasks();
-
             WorkTask? workTask = workTasks.Find(w => w.Id == room.WorkTaskID);
 
             if (workTask == null)
@@ -109,6 +110,46 @@ namespace Backend.Controllers
                 return BadRequest("Arbejdsopgaven eksisterer ikke.");
             }
 
+            // Kontrollerer, at lokalet har mindst én rengøringsopgave
+            if (room.CleaningTasks == null || room.CleaningTasks.Count == 0)
+            {
+                return BadRequest("Lokalet skal have rengøringsopgaver.");
+            }
+
+            // Liste til godkendte rengøringsopgaver fra kataloget
+            List<CleaningTask> checkedTasks = new();
+
+            foreach (CleaningTask task in room.CleaningTasks)
+            {
+                // Kontrollerer, at listen ikke indeholder et ugyldigt objekt
+                if (task == null)
+                {
+                    return BadRequest("Rengøringsopgaven er ugyldig.");
+                }
+
+                // Kontrollerer, om opgaven allerede er tilknyttet lokalet
+                if (checkedTasks.Exists(t => t.Id == task.Id))
+                {
+                    return BadRequest("Rengøringsopgaven er allerede tilknyttet.");
+                }
+
+                // Henter rengøringsopgaven fra kataloget ved hjælp af ID
+                CleaningTask? cleaningTask = ctr.GetById(task.Id);
+
+                // Kontrollerer, om opgaven stadig findes med det valgte navn
+                if (cleaningTask == null || cleaningTask.Name != task.Name)
+                {
+                    return BadRequest("Rengøringsopgaven findes ikke længere eller er ændret.");
+                }
+
+                // Tilføjer det godkendte objekt fra kataloget
+                checkedTasks.Add(cleaningTask);
+            }
+
+            // Erstatter de modtagne objekter med de godkendte objekter fra kataloget
+            room.CleaningTasks = checkedTasks;
+
+            // Gemmer lokalet med rengøringsopgaverne som embedded documents
             bool created = rr.Create(room);
 
             if (created == true)
@@ -121,6 +162,4 @@ namespace Backend.Controllers
             }
         }
     }
-    
-    
 }

@@ -9,8 +9,7 @@ namespace Backend.Controllers
     public class CleaningTaskController : ControllerBase
     {
         private readonly CleaningTaskRepository ctr;
-        
-        
+
         /* Constructor:
          * Modtager repository gennem Dependency Injection.
          * Gemmer CleaningTaskRepository i feltet ctr.
@@ -19,10 +18,10 @@ namespace Backend.Controllers
         {
             ctr = cleaningTaskRepository;
         }
-        
+
         /* HttpGet:
          * Kalder CleaningTaskRepository.GetAll().
-         * Modtager en liste af alle rengøringsopgaver.
+         * Modtager en liste af alle rengøringsopgaver i kataloget.
          * Listen returneres som JSON i en HTTP-response.
          */
         [HttpGet]
@@ -31,11 +30,11 @@ namespace Backend.Controllers
             List<CleaningTask> cleaningTasks = ctr.GetAll();
             return Ok(cleaningTasks);
         }
-        
+
         /* HttpGet:
          * Modtager id på den ønskede rengøringsopgave.
          * Kalder CleaningTaskRepository.GetById().
-         * Hvis opgaven findes, returneres Ok() med objektet.
+         * Hvis opgaven findes i kataloget, returneres Ok() med objektet.
          * Ellers returneres NotFound().
          */
         [HttpGet("{id}")]
@@ -52,11 +51,12 @@ namespace Backend.Controllers
                 return NotFound();
             }
         }
-        
+
         /* HttpPost:
          * Kontrollerer, om rengøringsopgaven har et gyldigt navn.
+         * Returnerer BadRequest(), hvis navnet er tomt.
          * Kalder Create() i repositoryet.
-         * Returnerer Ok() ved succes eller StatusCode(500) ved databasefejl.
+         * Returnerer Ok() med objektet ved succes eller StatusCode(500) ved databasefejl.
          */
         [HttpPost]
         public IActionResult Create(CleaningTask cleaningTask)
@@ -78,10 +78,12 @@ namespace Backend.Controllers
                 return StatusCode(500);
             }
         }
-        
+
         /* HttpDelete:
-         * Kontrollerer, om rengøringsopgaven eksisterer.
-         * Hvis opgaven eksistere slettes den fra databasen.
+         * Kontrollerer, om rengøringsopgaven eksisterer i kataloget.
+         * Returnerer NotFound(), hvis opgaven ikke findes.
+         * Sletter opgaven fra kataloget og returnerer Ok().
+         * Eksisterende lokaler beholder deres embedded kopier af opgaven.
          */
         [HttpDelete("{id}")]
         public IActionResult Delete(int id)
@@ -97,8 +99,5 @@ namespace Backend.Controllers
 
             return Ok();
         }
-        
     }
-    
-    
 }

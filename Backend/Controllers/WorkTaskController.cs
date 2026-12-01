@@ -17,8 +17,11 @@ namespace Backend.Controllers
         }
 
         /* HttpPost:
-         * Kalder WorkTaskRepository.CreateWorkTask
-         * Modtager en bool created, som returneres til frontend.
+         * Kalder WorkTaskRepository.CreateWorkTask() for at gemme arbejdsopgaven.
+         * Repositoryet returnerer en bool, der fortæller, om oprettelsen lykkedes.
+         * Ved succes returneres WorkTask-objektet med det genererede ID til frontend.
+         * Frontend bruger ID'et til at tilknytte lokaler til arbejdsopgaven.
+         * Hvis oprettelsen mislykkes, returneres BadRequest().
          */
         [HttpPost]
         public IActionResult CreateWorkTask(WorkTask workTask)
