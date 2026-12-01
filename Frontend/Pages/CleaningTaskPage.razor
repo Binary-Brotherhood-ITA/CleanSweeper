@@ -1,6 +1,6 @@
-﻿
-@page "/cleaningtask"
+﻿@page "/cleaningtask"
 @inject HttpClient Http
+@inject LoginService login
 @inject IJSRuntime JS
 
 <PageTitle>Rengøringsopgaver</PageTitle>
@@ -9,94 +9,99 @@
 
     <h1>Rengøringsopgaver</h1>
     <p class="subtitle">Administrer rengøringsopgaver</p>
+    @if(isAuthorized)
+    {
+        <!-- Opret rengøringsopgave - US-13 -->
 
-    <!-- Opret rengøringsopgave - US-13 -->
+        <section class="create-section">
 
-    <section class="create-section">
+            <h2>Opret rengøringsopgave</h2>
 
-        <h2>Opret rengøringsopgave</h2>
+            <label for="taskName">Opgavenavn</label>
 
-        <label for="taskName">Opgavenavn</label>
+            <div class="create-form">
 
-        <div class="create-form">
+                <input id="taskName"
+                       type="text"
+                       placeholder="Indtast opgavenavn"
+                       maxlength="100"
+                       @bind="taskName"
+                       @bind:event="oninput"
+                       disabled="@(isSaving || isDeleting)" />
 
-            <input id="taskName"
-                   type="text"
-                   placeholder="Indtast opgavenavn"
-                   maxlength="100"
-                   @bind="taskName"
-                   @bind:event="oninput"
-                   disabled="@(isSaving || isDeleting)" />
+                <button class="save-button"
+                        @onclick="CreateCleaningTask"
+                        disabled="@(isSaving || isDeleting)">
+                    Gem opgave
+                </button>
 
-            <button class="save-button"
-                    @onclick="CreateCleaningTask"
-                    disabled="@(isSaving || isDeleting)">
-                Gem opgave
-            </button>
+            </div>
 
-        </div>
+            <!-- Fejlbesked -->
 
-        <!-- Fejlbesked -->
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <p class="error-message">@errorMessage</p>
+            }
 
-        @if (!string.IsNullOrEmpty(errorMessage))
-        {
-            <p class="error-message">@errorMessage</p>
-        }
+            <!-- Succesbesked -->
 
-        <!-- Succesbesked -->
+            @if (!string.IsNullOrEmpty(successMessage))
+            {
+                <p class="success-message">@successMessage</p>
+            }
 
-        @if (!string.IsNullOrEmpty(successMessage))
-        {
-            <p class="success-message">@successMessage</p>
-        }
+        </section>
 
-    </section>
+        <!-- Oversigt og slet rengøringsopgave - US-14 -->
 
-    <!-- Oversigt og slet rengøringsopgave - US-14 -->
+        <section class="overview-section">
 
-    <section class="overview-section">
+            <h2>Rengøringsopgaver</h2>
 
-        <h2>Rengøringsopgaver</h2>
+            <table class="cleaning-table">
 
-        <table class="cleaning-table">
-
-            <thead>
-                <tr>
-                    <th>Opgavenavn</th>
-                    <th>Handling</th>
-                </tr>
-            </thead>
-
-            <tbody>
-
-                @foreach (CleaningTask task in cleaningTasks)
-                {
+                <thead>
                     <tr>
-                        <td>@task.Name</td>
-
-                        <td>
-                            <button class="delete-button"
-                                    @onclick="() => DeleteCleaningTask(task.Id)"
-                                    disabled="@(isSaving || isDeleting)">
-                                Slet
-                            </button>
-                        </td>
+                        <th>Opgavenavn</th>
+                        <th>Handling</th>
                     </tr>
-                }
+                </thead>
 
-            </tbody>
+                <tbody>
 
-        </table>
+                    @foreach (CleaningTask task in cleaningTasks)
+                    {
+                        <tr>
+                            <td>@task.Name</td>
 
-        @if (cleaningTasks.Count == 0)
-        {
-            <p class="subtitle">
-                Ingen rengøringsopgaver at vise.
-            </p>
-        }
+                            <td>
+                                <button class="delete-button"
+                                        @onclick="() => DeleteCleaningTask(task)"
+                                        disabled="@(isSaving || isDeleting)">
+                                    Slet
+                                </button>
+                            </td>
+                        </tr>
+                    }
 
-    </section>
+                </tbody>
 
+            </table>
+
+            @if (cleaningTasks.Count == 0)
+            {
+                <p class="subtitle">
+                    Ingen rengøringsopgaver at vise.
+                </p>
+            }
+
+        </section>
+    }
+    else
+    {
+        <p>Du har ikke rettighed til at se indholdet</p>
+    }
 </div>
 
 @code {
@@ -115,10 +120,16 @@
     private bool isSaving = false;
     private bool isDeleting = false;
 
+    // Om bruger har rettighed til at se siden
+    private bool isAuthorized = false;
 
     // Kaldes automatisk, når siden indlæses
     protected override async Task OnInitializedAsync()
     {
+        // Tjekker om bruger er LoggedIn og om bruger er Manager
+        isAuthorized = await login.IsLoggedIn() && await login.GetUserRole() == "Manager";
+        if (!isAuthorized) return;
+
         await GetCleaningTasks();
     }
 
@@ -174,7 +185,7 @@
             // Kontrollerer, om opgaven blev oprettet
             if (response.IsSuccessStatusCode)
             {
-                successMessage = "Rengøringsopgaven er oprettet.";
+                successMessage = $"Rengøringsopgaven '{newTask.Name}' er oprettet.";
 
                 // Tømmer inputfeltet
                 taskName = "";
@@ -199,7 +210,7 @@
 
 
     // DELETE - Sletter en rengøringsopgave (US-14)
-    private async Task DeleteCleaningTask(int id)
+    private async Task DeleteCleaningTask(CleaningTask task)
     {
         if (isSaving || isDeleting)
         {
@@ -213,7 +224,17 @@
 
         try
         {
-            // Spørger manageren, om sletningen skal gennemføres
+            /* JS.InvokeAsync<bool>
+             *  InvokeAsync bruges til at kalde JavaScript-funktion fra C#
+             * <bool> betyder, at metoden forventer at modtage en boolsk værdi retur fra JavaScript.
+             * await betyder, at C# venter på, at JavaScript-kaldet er færdigt, før den fortsætter.
+             * Der sker følgende: 
+             * 1. Blazor kalder JavaScript-funktionen confirm.
+             * 2. Browseren viser en lille dialogboks med teksten.
+             * 3. Brugeren kan vælge OK eller Annuller.
+             * 4. JavaScript returnerer true eller false.
+             * 5. Resultatet gemmes i C#-variabel confirmed.
+             */
             bool confirmed = await JS.InvokeAsync<bool>(
                 "confirm",
                 "Er du sikker på, at du vil slette rengøringsopgaven?"
@@ -227,12 +248,12 @@
 
             // Sender HTTP DELETE-request til backend
             HttpResponseMessage response =
-                await Http.DeleteAsync($"api/cleaningtask/{id}");
+                await Http.DeleteAsync($"api/cleaningtask/{task.Id}");
 
             // Kontrollerer, om opgaven blev slettet
             if (response.IsSuccessStatusCode)
             {
-                successMessage = "Rengøringsopgaven er slettet.";
+                successMessage = $"Rengøringsopgaven '{task.Name}' er slettet.";
 
                 // Henter den opdaterede liste
                 await GetCleaningTasks();
