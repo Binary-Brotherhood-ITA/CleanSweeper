@@ -43,11 +43,11 @@
 
                     <label>Valgte rengøringsopgaver:</label>
 
-                    @foreach (int id in room.CleaningTaskIDs)
+                    @foreach (CleaningTask task in room.CleaningTasks)
                     {
                         <div class="item-row">
-                            <span>@GetCleaningTaskName(id)</span>
-                            <button @onclick="() => room.CleaningTaskIDs.Remove(id)">Fjern</button>
+                            <span>@task.Name</span>
+                            <button @onclick="() => room.CleaningTasks.Remove(task)">Fjern</button>
                         </div>
                     }
 
@@ -83,9 +83,9 @@
                         <strong>@item.Name - @item.Type - @item.Area m²</strong>
                         <button @onclick="() => rooms.Remove(item)">Fjern</button>
                     </div>
-                    @foreach (int id in item.CleaningTaskIDs)
+                    @foreach (CleaningTask task in item.CleaningTasks)
                     {
-                        <div>@GetCleaningTaskName(id)</div>
+                        <div>@task.Name</div>
                     }
                 </div>
             }
@@ -138,19 +138,22 @@ else
             message = "Kunne ikke hente rengøringsopgaver.";
         }
     }
-
-    // Finder rengøringsopgavens navn
-    private string GetCleaningTaskName(int id)
-    {
-        return cleaningTasks.Find(t => t.Id == id)?.Name ?? "Ukendt opgave";
-    }
-
-    // Tilføjer rengøringsopgaven til lokalet
+    
+    // Tilføjer en kopi af rengøringsopgaven til lokalet
     private void AddCleaningTask()
     {
-        if (selectedTaskId != 0 && !room.CleaningTaskIDs.Contains(selectedTaskId))
+        CleaningTask? task = cleaningTasks.Find(
+            t => t.Id == selectedTaskId);
+
+        if (task != null &&
+            !room.CleaningTasks.Exists(t => t.Id == task.Id))
         {
-            room.CleaningTaskIDs.Add(selectedTaskId);
+            room.CleaningTasks.Add(new CleaningTask
+            {
+                Id = task.Id,
+                Name = task.Name
+            });
+
             selectedTaskId = 0;
         }
     }
@@ -160,7 +163,7 @@ else
     {
         if (string.IsNullOrWhiteSpace(room.Name) ||
             string.IsNullOrWhiteSpace(room.Type) ||
-            room.Area <= 0 || room.CleaningTaskIDs.Count == 0)
+            room.Area <= 0 || room.CleaningTasks.Count == 0)
         {
             message = "Udfyld lokalets oplysninger og vælg rengøringsopgaver.";
             return;
@@ -188,7 +191,7 @@ else
         if (workTask.Id == 0 &&
             (!string.IsNullOrWhiteSpace(room.Name) || !string.IsNullOrWhiteSpace(room.Type) ||
              !string.IsNullOrWhiteSpace(room.RoomNote) || room.Area != 0 ||
-             room.CleaningTaskIDs.Count > 0 || selectedTaskId != 0))
+             room.CleaningTasks.Count > 0 || selectedTaskId != 0))
         {
             message = "Husk at trykke Gem lokale først.";
             return;

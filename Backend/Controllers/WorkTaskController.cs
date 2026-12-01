@@ -27,7 +27,7 @@ namespace Backend.Controllers
 
             if (created)
             {
-                return Ok();
+                return Ok(workTask);
             }
             else
             {

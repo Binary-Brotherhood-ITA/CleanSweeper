@@ -108,36 +108,6 @@ namespace Backend.Controllers
             {
                 return BadRequest("Arbejdsopgaven eksisterer ikke.");
             }
-            
-            // Kontrollerer, om listen er null
-            if (room.CleaningTaskIDs == null)
-            {
-                return BadRequest("Listen over rengøringsopgaver er ugyldig.");
-            }
-
-            // Liste til allerede kontrollerede rengøringsopgaver
-            List<int> checkedIDs = new List<int>();
-
-            // Kontrollerer dubletter og eksisterende rengøringsopgaver
-            foreach (int id in room.CleaningTaskIDs)
-            {
-                // Kontrollerer, om ID allerede findes i listen
-                if (checkedIDs.Contains(id))
-                {
-                    return BadRequest("Rengøringsopgave med ID " + id + " er allerede tilknyttet.");
-                }
-
-                // Kontrollerer, om rengøringsopgaven eksisterer
-                CleaningTask? cleaningTask = ctr.GetById(id);
-
-                if (cleaningTask == null)
-                {
-                    return BadRequest("Rengøringsopgave med ID " + id + " eksisterer ikke.");
-                }
-
-                // Tilføjer det godkendte ID til listen
-                checkedIDs.Add(id);
-            }
 
             bool created = rr.Create(room);
 

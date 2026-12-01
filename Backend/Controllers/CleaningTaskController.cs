@@ -9,7 +9,6 @@ namespace Backend.Controllers
     public class CleaningTaskController : ControllerBase
     {
         private readonly CleaningTaskRepository ctr;
-        private readonly RoomRepository rr;
         
         
         /* Constructor:
