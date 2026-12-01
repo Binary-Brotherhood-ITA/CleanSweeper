@@ -1,5 +1,7 @@
-﻿@page "/cleaningtask"
+﻿
+@page "/cleaningtask"
 @inject HttpClient Http
+@inject IJSRuntime JS
 
 <PageTitle>Rengøringsopgaver</PageTitle>
 
@@ -7,6 +9,8 @@
 
     <h1>Rengøringsopgaver</h1>
     <p class="subtitle">Administrer rengøringsopgaver</p>
+
+    <!-- Opret rengøringsopgave - US-13 -->
 
     <section class="create-section">
 
@@ -21,20 +25,25 @@
                    placeholder="Indtast opgavenavn"
                    maxlength="100"
                    @bind="taskName"
-                   @bind:event="oninput" />
+                   @bind:event="oninput"
+                   disabled="@(isSaving || isDeleting)" />
 
             <button class="save-button"
                     @onclick="CreateCleaningTask"
-                    disabled="@isSaving">
+                    disabled="@(isSaving || isDeleting)">
                 Gem opgave
             </button>
 
         </div>
 
+        <!-- Fejlbesked -->
+
         @if (!string.IsNullOrEmpty(errorMessage))
         {
             <p class="error-message">@errorMessage</p>
         }
+
+        <!-- Succesbesked -->
 
         @if (!string.IsNullOrEmpty(successMessage))
         {
@@ -42,6 +51,8 @@
         }
 
     </section>
+
+    <!-- Oversigt og slet rengøringsopgave - US-14 -->
 
     <section class="overview-section">
 
@@ -64,8 +75,9 @@
                         <td>@task.Name</td>
 
                         <td>
-                            @* Slet-funktion implementeres i US-14 *@
-                            <button class="delete-button" disabled>
+                            <button class="delete-button"
+                                    @onclick="() => DeleteCleaningTask(task.Id)"
+                                    disabled="@(isSaving || isDeleting)">
                                 Slet
                             </button>
                         </td>
@@ -78,7 +90,9 @@
 
         @if (cleaningTasks.Count == 0)
         {
-            <p class="subtitle">Ingen rengøringsopgaver at vise.</p>
+            <p class="subtitle">
+                Ingen rengøringsopgaver at vise.
+            </p>
         }
 
     </section>
@@ -97,8 +111,10 @@
     private string errorMessage = "";
     private string successMessage = "";
 
-    // Forhindrer gentagne klik under oprettelse
+    // Forhindrer gentagne klik under oprettelse og sletning
     private bool isSaving = false;
+    private bool isDeleting = false;
+
 
     // Kaldes automatisk, når siden indlæses
     protected override async Task OnInitializedAsync()
@@ -106,12 +122,15 @@
         await GetCleaningTasks();
     }
 
-    // Henter alle rengøringsopgaver gennem API'et
+
+    // GET - Henter alle rengøringsopgaver gennem API'et
     private async Task GetCleaningTasks()
     {
         try
         {
-            cleaningTasks = await Http.GetFromJsonAsync<List<CleaningTask>>("api/cleaningtask") ?? new List<CleaningTask>();
+            cleaningTasks = await Http.GetFromJsonAsync<List<CleaningTask>>(
+                "api/cleaningtask"
+            ) ?? new List<CleaningTask>();
         }
         catch (Exception)
         {
@@ -119,9 +138,15 @@
         }
     }
 
-    // Opretter en ny rengøringsopgave
+
+    // POST - Opretter en rengøringsopgave (US-13)
     private async Task CreateCleaningTask()
     {
+        if (isSaving || isDeleting)
+        {
+            return;
+        }
+
         errorMessage = "";
         successMessage = "";
 
@@ -136,7 +161,7 @@
 
         try
         {
-            // Opretter et CleaningTask-objekt
+            // Opretter et nyt CleaningTask-objekt
             CleaningTask newTask = new CleaningTask
             {
                 Name = taskName.Trim()
@@ -154,7 +179,7 @@
                 // Tømmer inputfeltet
                 taskName = "";
 
-                // Opdaterer listen med rengøringsopgaver
+                // Henter den opdaterede liste
                 await GetCleaningTasks();
             }
             else
@@ -169,6 +194,78 @@
         finally
         {
             isSaving = false;
+        }
+    }
+
+
+    // DELETE - Sletter en rengøringsopgave (US-14)
+    private async Task DeleteCleaningTask(int id)
+    {
+        if (isSaving || isDeleting)
+        {
+            return;
+        }
+
+        errorMessage = "";
+        successMessage = "";
+
+        isDeleting = true;
+
+        try
+        {
+            // Spørger manageren, om sletningen skal gennemføres
+            bool confirmed = await JS.InvokeAsync<bool>(
+                "confirm",
+                "Er du sikker på, at du vil slette rengøringsopgaven?"
+            );
+
+            // Stopper metoden, hvis manageren vælger Annuller
+            if (confirmed == false)
+            {
+                return;
+            }
+
+            // Sender HTTP DELETE-request til backend
+            HttpResponseMessage response =
+                await Http.DeleteAsync($"api/cleaningtask/{id}");
+
+            // Kontrollerer, om opgaven blev slettet
+            if (response.IsSuccessStatusCode)
+            {
+                successMessage = "Rengøringsopgaven er slettet.";
+
+                // Henter den opdaterede liste
+                await GetCleaningTasks();
+            }
+
+            // Rengøringsopgaven er tilknyttet et lokale (409)
+            else if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
+            {
+                errorMessage =
+                    "Rengøringsopgaven kan ikke slettes, da den er tilknyttet et lokale.";
+            }
+
+            // Rengøringsopgaven findes ikke (404)
+            else if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            {
+                errorMessage = "Rengøringsopgaven findes ikke.";
+
+                await GetCleaningTasks();
+            }
+
+            // Andre fejl
+            else
+            {
+                errorMessage = "Rengøringsopgaven kunne ikke slettes.";
+            }
+        }
+        catch (Exception)
+        {
+            errorMessage = "Kunne ikke oprette forbindelse til serveren.";
+        }
+        finally
+        {
+            isDeleting = false;
         }
     }
 }

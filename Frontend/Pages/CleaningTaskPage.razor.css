@@ -1,4 +1,6 @@
 
+/* Sidens overordnede design */
+
 .cleaning-task-page {
     padding: 20px 10px;
     color: #193d46;
@@ -11,16 +13,17 @@ h1 {
     margin-bottom: 6px;
 }
 
-.subtitle {
-    font-size: 14px;
-    color: #54737a;
-}
-
 h2 {
     font-size: 19px;
     font-weight: 600;
     margin-bottom: 10px;
 }
+
+.subtitle {
+    font-size: 14px;
+    color: #54737a;
+}
+
 
 /* Oprettelse af rengøringsopgaver */
 
@@ -43,6 +46,9 @@ h2 {
     gap: 20px;
 }
 
+
+/* Inputfelt */
+
 .create-form input {
     flex: 2;
     min-width: 0;
@@ -58,6 +64,11 @@ h2 {
 .create-form input:focus {
     border-color: #72b6a6;
 }
+
+.create-form input::placeholder {
+    color: #78918f;
+}
+
 
 /* Gem-knap */
 
@@ -75,7 +86,7 @@ h2 {
     transition: background-color 0.2s;
 }
 
-.save-button:hover {
+.save-button:hover:not(:disabled) {
     background-color: #afdcd0;
 }
 
@@ -83,6 +94,7 @@ h2 {
     opacity: 0.6;
     cursor: not-allowed;
 }
+
 
 /* Oversigt over rengøringsopgaver */
 
@@ -124,7 +136,8 @@ h2 {
     background-color: #edf3f1;
 }
 
-/* Slet-knap til US-14 */
+
+/* Slet-knap */
 
 .delete-button {
     background: none;
@@ -133,6 +146,12 @@ h2 {
     color: #17675f;
     font-size: 13px;
     cursor: pointer;
+    transition: color 0.2s;
+}
+
+.delete-button:hover:not(:disabled) {
+    color: #b42318;
+    text-decoration: underline;
 }
 
 .delete-button:disabled {
@@ -140,23 +159,43 @@ h2 {
     cursor: not-allowed;
 }
 
-/* Beskeder */
+
+/* Fejlbeskeder */
 
 .error-message {
+    background-color: #fce8e6;
     color: #b42318;
     font-size: 13px;
-    margin-top: 10px;
+    padding: 12px;
+    margin-top: 12px;
+    border-radius: 7px;
 }
+
+
+/* Succesbeskeder */
 
 .success-message {
+    background-color: #e1f3eb;
     color: #17675f;
     font-size: 13px;
-    margin-top: 10px;
+    padding: 12px;
+    margin-top: 12px;
+    border-radius: 7px;
 }
 
-/* Responsivt design til mobil */
+
+/* Responsivt design til mobiltelefoner */
 
 @media (max-width: 600px) {
+
+    .cleaning-task-page {
+        padding: 10px 0;
+    }
+
+    h1 {
+        font-size: 24px;
+    }
+
     .create-form {
         flex-direction: column;
         align-items: stretch;
@@ -168,7 +207,7 @@ h2 {
         text-align: center;
     }
 
-    .cleaning-task-page {
-        padding: 10px 0;
+    .cleaning-table td {
+        padding: 10px;
     }
 }
