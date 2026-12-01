@@ -19,25 +19,6 @@ namespace Backend.Repositories
             _rooms = database.GetCollection<Room>("Rooms");
         }
 
-        /* Undersøger, om en rengøringsopgave er tilknyttet et lokale.
-         * Søger efter id i lokalets CleaningTaskIDs liste.
-         * Returnerer true, hvis opgaven anvendes.
-         * Ellers returneres false.
-         */
-        public bool IsCleaningTaskInUse(int id)
-        {
-            Room? room = _rooms.Find(r => r.CleaningTaskIDs.Contains(id)).FirstOrDefault();
-
-            if (room != null)
-            {
-                return true;
-            }
-            else
-            {
-                return false;
-            }
-        }
-
         /* Henter alle lokaler fra databasen.
          * Resultatet gemmes i en liste og returneres.
          */

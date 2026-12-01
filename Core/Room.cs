@@ -10,6 +10,6 @@ namespace Core
         public int Area { get; set; }
         public string Type { get; set; } 
         public string? RoomNote { get; set; }
-        public List<int> CleaningTaskIDs { get; set; } = new List<int>();
+        public List<int> CleaningTaskIDs { get; set; } = new();
     }
 }
