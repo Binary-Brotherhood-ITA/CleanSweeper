@@ -74,7 +74,7 @@ namespace Backend.Controllers
 
         /* HttpPost:
          * Modtager et Room-objekt fra HTTP-requesten.
-         * Kontrollerer lokalets navn, areal, type og arbejdsopgave.
+         * Kontrollerer lokalets navn, type og arbejdsopgave.
          * Kontrollerer de valgte rengøringsopgaver mod kataloget.
          * Gemmer kopier af de godkendte rengøringsopgaver i lokalet (embedding).
          * Returnerer BadRequest() ved ugyldige oplysninger.
@@ -87,12 +87,6 @@ namespace Backend.Controllers
             if (string.IsNullOrWhiteSpace(room.Name))
             {
                 return BadRequest("Lokalet skal have et navn.");
-            }
-
-            // Kontrollerer lokalets areal
-            if (room.Area <= 0)
-            {
-                return BadRequest("Arealet skal være større end 0.");
             }
 
             // Kontrollerer lokalets type

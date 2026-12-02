@@ -6,8 +6,8 @@ namespace Core
     {
         public int Id { get; set; }
         public int WorkTaskID { get; set; }
-        public string Name { get; set; }
-        public string Type { get; set; }
+        public string Name { get; set; } = "";
+        public string Type { get; set; } = "";
         public string? RoomNote { get; set; }
 
         public List<CleaningTask> CleaningTasks { get; set; } = new();

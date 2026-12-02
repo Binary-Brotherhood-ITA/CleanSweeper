@@ -17,6 +17,7 @@
                   FormName="CreateWorkTask">
 
             <DataAnnotationsValidator />
+            <ValidationSummary />
 
             <fieldset disabled="@IsFormLocked()">
 
@@ -50,16 +51,12 @@
                 <div class="form-grid">
                     <div class="form-column">
 
-                        <InputText @bind-Value="room.Name"
-                                   placeholder="Indtast navn på lokale..." />
+                        <InputText @bind-Value="room.Name" placeholder="Indtast navn på lokale..." />
 
-                        <InputText @bind-Value="room.Type"
-                                   placeholder="Indtast type..." />
+                        <InputText @bind-Value="room.Type" placeholder="Indtast type af lokale..." />
 
-                        <InputNumber @bind-Value="room.Area" />
 
-                        <InputTextArea @bind-Value="room.RoomNote"
-                                       placeholder="Særlige forhold i lokalet..." />
+                        <InputTextArea @bind-Value="room.RoomNote" placeholder="Særlige forhold i lokalet..." />
 
                         <label>Valgte rengøringsopgaver:</label>
 
@@ -113,7 +110,7 @@
                     <div class="room-card">
                         <div class="item-row">
                             <strong>
-                                @item.Name - @item.Type - @item.Area m²
+                                @item.Name - @item.Type
                             </strong>
 
                             <button type="button"
@@ -321,12 +318,7 @@ else
             message = "Indtast lokalets type.";
             return;
         }
-
-        if (room.Area <= 0)
-        {
-            message = "Indtast et gyldigt areal.";
-            return;
-        }
+        
 
         if (room.CleaningTasks.Count == 0)
         {
@@ -367,11 +359,7 @@ else
         {
             return true;
         }
-
-        if (room.Area != 0)
-        {
-            return true;
-        }
+        
 
         if (room.CleaningTasks.Count > 0)
         {
