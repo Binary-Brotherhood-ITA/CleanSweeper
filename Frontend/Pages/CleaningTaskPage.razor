@@ -1,7 +1,7 @@
-﻿@page "/cleaningtask"
+﻿
+@page "/cleaningtask"
 @inject HttpClient Http
 @inject LoginService login
-@inject IJSRuntime JS
 
 <PageTitle>Rengøringsopgaver</PageTitle>
 
@@ -9,42 +9,38 @@
 
     <h1>Rengøringsopgaver</h1>
     <p class="subtitle">Administrer rengøringsopgaver</p>
-    @if(isAuthorized)
-    {
-        <!-- Opret rengøringsopgave - US-13 -->
 
+    @if (isAuthorized)
+    {
+        <!-- US-13: Opret rengøringsopgave -->
         <section class="create-section">
 
             <h2>Opret rengøringsopgave</h2>
 
-            <label for="taskName">Opgavenavn</label>
+            <EditForm Model="newTask" OnValidSubmit="CreateCleaningTask" FormName="CreateCleaningTask">
 
-            <div class="create-form">
+                <DataAnnotationsValidator />
 
-                <input id="taskName"
-                       type="text"
-                       placeholder="Indtast opgavenavn"
-                       maxlength="100"
-                       @bind="taskName"
-                       @bind:event="oninput"
-                       disabled="@(isSaving || isDeleting)" />
+                <label for="taskName">Opgavenavn</label>
 
-                <button class="save-button"
-                        @onclick="CreateCleaningTask"
-                        disabled="@(isSaving || isDeleting)">
-                    Gem opgave
-                </button>
+                <div class="create-form">
 
-            </div>
+                    <InputText id="taskName" @bind-Value="newTask.Name" placeholder="Indtast opgavenavn" maxlength="100" />
 
-            <!-- Fejlbesked -->
+                    <button type="submit" class="save-button">
+                         Gem opgave
+                    </button>
+
+                </div>
+
+                <ValidationMessage For="@(() => newTask.Name)" />
+
+            </EditForm>
 
             @if (!string.IsNullOrEmpty(errorMessage))
             {
                 <p class="error-message">@errorMessage</p>
             }
-
-            <!-- Succesbesked -->
 
             @if (!string.IsNullOrEmpty(successMessage))
             {
@@ -53,14 +49,33 @@
 
         </section>
 
-        <!-- Oversigt og slet rengøringsopgave - US-14 -->
-
+        <!-- US-14: Oversigt og slet rengøringsopgave -->
         <section class="overview-section">
 
             <h2>Rengøringsopgaver</h2>
 
-            <table class="cleaning-table">
+            @if (taskToDelete != null)
+            {
+                <div class="confirm-delete">
 
+                    <p>Vil du slette @taskToDelete.Name?</p>
+
+                    <p class="subtitle">
+                        Eksisterende arbejdsopgaver bliver ikke ændret.
+                    </p>
+
+                    <button class="confirm-button" @onclick="DeleteCleaningTask">
+                        Bekræft sletning
+                    </button>
+
+                    <button class="cancel-button" @onclick="CancelDelete">
+                        Annuller
+                    </button>
+
+                </div>
+            }
+
+            <table class="cleaning-table">
                 <thead>
                     <tr>
                         <th>Opgavenavn</th>
@@ -69,24 +84,18 @@
                 </thead>
 
                 <tbody>
-
                     @foreach (CleaningTask task in cleaningTasks)
                     {
                         <tr>
                             <td>@task.Name</td>
-
                             <td>
-                                <button class="delete-button"
-                                        @onclick="() => DeleteCleaningTask(task)"
-                                        disabled="@(isSaving || isDeleting)">
+                                <button class="delete-button" @onclick="() => SelectTaskToDelete(task)">
                                     Slet
                                 </button>
                             </td>
                         </tr>
                     }
-
                 </tbody>
-
             </table>
 
             @if (cleaningTasks.Count == 0)
@@ -100,97 +109,81 @@
     }
     else
     {
-        <p>Du har ikke rettighed til at se indholdet</p>
+        <p>Du har ikke rettighed til at se indholdet.</p>
     }
+
 </div>
 
 @code {
 
-    // Indeholder alle rengøringsopgaver fra databasen
     private List<CleaningTask> cleaningTasks = new List<CleaningTask>();
 
-    // Indeholder navnet, som manageren indtaster
-    private string taskName = "";
+    // Objektet som formularen er bundet til
+    private CleaningTask newTask = new CleaningTask();
 
-    // Beskeder til brugeren
+    // Rengøringsopgaven som manageren ønsker at slette
+    private CleaningTask? taskToDelete;
+
     private string errorMessage = "";
     private string successMessage = "";
-
-    // Forhindrer gentagne klik under oprettelse og sletning
-    private bool isSaving = false;
-    private bool isDeleting = false;
-
-    // Om bruger har rettighed til at se siden
     private bool isAuthorized = false;
 
-    // Kaldes automatisk, når siden indlæses
+
+    // Kontrollerer brugerens adgang og henter rengøringsopgaver
     protected override async Task OnInitializedAsync()
     {
-        // Tjekker om bruger er LoggedIn og om bruger er Manager
-        isAuthorized = await login.IsLoggedIn() && await login.GetUserRole() == "Manager";
-        if (!isAuthorized) return;
+        if (await login.IsLoggedIn() == false)
+        {
+            return;
+        }
 
-        await GetCleaningTasks();
+        if (await login.GetUserRole() == "Manager")
+        {
+            isAuthorized = true;
+            await GetCleaningTasks();
+        }
     }
 
 
-    // GET - Henter alle rengøringsopgaver gennem API'et
+    // GET - Henter rengøringsopgaver fra databasen
     private async Task GetCleaningTasks()
     {
         try
         {
-            cleaningTasks = await Http.GetFromJsonAsync<List<CleaningTask>>(
-                "api/cleaningtask"
-            ) ?? new List<CleaningTask>();
+            List<CleaningTask>? tasks =
+                await Http.GetFromJsonAsync<List<CleaningTask>>("api/cleaningtask");
+
+            if (tasks != null)
+            {
+                cleaningTasks = tasks;
+            }
         }
-        catch (Exception)
+        catch
         {
             errorMessage = "Kunne ikke hente rengøringsopgaver.";
         }
     }
 
 
-    // POST - Opretter en rengøringsopgave (US-13)
+    // POST - Opretter en rengøringsopgave
     private async Task CreateCleaningTask()
     {
-        if (isSaving || isDeleting)
-        {
-            return;
-        }
-
         errorMessage = "";
         successMessage = "";
 
-        // Kontrollerer, at manageren har indtastet et navn
-        if (string.IsNullOrWhiteSpace(taskName))
-        {
-            errorMessage = "Du skal indtaste et opgavenavn.";
-            return;
-        }
-
-        isSaving = true;
-
         try
         {
-            // Opretter et nyt CleaningTask-objekt
-            CleaningTask newTask = new CleaningTask
-            {
-                Name = taskName.Trim()
-            };
+            newTask.Name = newTask.Name.Trim();
 
-            // Sender objektet til backend gennem HTTP POST
-            HttpResponseMessage response =
-                await Http.PostAsJsonAsync("api/cleaningtask", newTask);
+            HttpResponseMessage response = await Http.PostAsJsonAsync("api/cleaningtask", newTask);
 
-            // Kontrollerer, om opgaven blev oprettet
             if (response.IsSuccessStatusCode)
             {
                 successMessage = $"Rengøringsopgaven '{newTask.Name}' er oprettet.";
 
-                // Tømmer inputfeltet
-                taskName = "";
+                // Nulstiller formularen
+                newTask = new CleaningTask();
 
-                // Henter den opdaterede liste
                 await GetCleaningTasks();
             }
             else
@@ -198,88 +191,69 @@
                 errorMessage = "Rengøringsopgaven kunne ikke oprettes.";
             }
         }
-        catch (Exception)
+        catch
         {
             errorMessage = "Kunne ikke oprette forbindelse til serveren.";
-        }
-        finally
-        {
-            isSaving = false;
         }
     }
 
 
-    // DELETE - Sletter en rengøringsopgave (US-14)
-    private async Task DeleteCleaningTask(CleaningTask task)
+    // Vælger opgaven og viser slettebekræftelsen
+    private void SelectTaskToDelete(CleaningTask task)
     {
-        if (isSaving || isDeleting)
+        taskToDelete = task;
+        errorMessage = "";
+        successMessage = "";
+    }
+
+
+    // Annullerer sletningen
+    private void CancelDelete()
+    {
+        taskToDelete = null;
+    }
+
+
+    // DELETE - Sletter den valgte rengøringsopgave
+    private async Task DeleteCleaningTask()
+    {
+        if (taskToDelete == null)
         {
             return;
         }
 
+        CleaningTask task = taskToDelete;
+
+        // Lukker slettebekræftelsen
+        taskToDelete = null;
+
         errorMessage = "";
         successMessage = "";
 
-        isDeleting = true;
-
         try
         {
-            /* JS.InvokeAsync<bool>
-             *  InvokeAsync bruges til at kalde JavaScript-funktion fra C#
-             * <bool> betyder, at metoden forventer at modtage en boolsk værdi retur fra JavaScript.
-             * await betyder, at C# venter på, at JavaScript-kaldet er færdigt, før den fortsætter.
-             * Der sker følgende: 
-             * 1. Blazor kalder JavaScript-funktionen confirm.
-             * 2. Browseren viser en lille dialogboks med teksten.
-             * 3. Brugeren kan vælge OK eller Annuller.
-             * 4. JavaScript returnerer true eller false.
-             * 5. Resultatet gemmes i C#-variabel confirmed.
-             */
-            bool confirmed = await JS.InvokeAsync<bool>(
-                "confirm",
-                "Er du sikker på, at du vil slette rengøringsopgaven?"
-            );
+            HttpResponseMessage response = await Http.DeleteAsync($"api/cleaningtask/{task.Id}");
 
-            // Stopper metoden, hvis manageren vælger Annuller
-            if (confirmed == false)
-            {
-                return;
-            }
-
-            // Sender HTTP DELETE-request til backend
-            HttpResponseMessage response =
-                await Http.DeleteAsync($"api/cleaningtask/{task.Id}");
-
-            // Kontrollerer, om opgaven blev slettet
             if (response.IsSuccessStatusCode)
             {
                 successMessage = $"Rengøringsopgaven '{task.Name}' er slettet.";
 
-                // Henter den opdaterede liste
                 await GetCleaningTasks();
             }
-
-            // Rengøringsopgaven findes ikke (404)
             else if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
             {
                 errorMessage = "Rengøringsopgaven findes ikke.";
 
                 await GetCleaningTasks();
             }
-
-            // Andre fejl
             else
             {
                 errorMessage = "Rengøringsopgaven kunne ikke slettes.";
             }
         }
-        catch (Exception)
+        catch
         {
             errorMessage = "Kunne ikke oprette forbindelse til serveren.";
-        }
-        finally
-        {
-            isDeleting = false;
         }
     }
 }
