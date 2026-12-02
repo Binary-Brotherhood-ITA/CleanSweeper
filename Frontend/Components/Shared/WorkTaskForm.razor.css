@@ -1,10 +1,12 @@
-﻿
+
 .work-task-page {
     padding: 20px 10px;
     color: #193d46;
     font-family: Arial, sans-serif;
     max-width: 1200px;
 }
+
+/* Overskrifter og tekst */
 
 h1 {
     font-size: 30px;
@@ -26,6 +28,8 @@ label {
     font-weight: 600;
 }
 
+/* Formularens layout */
+
 .form-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -42,7 +46,19 @@ label {
     padding-top: 85px;
 }
 
-input, select, textarea, button {
+fieldset {
+    border: none;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+}
+
+/* Blazor-inputkomponenter og knapper */
+
+.work-task-page ::deep input,
+.work-task-page ::deep select,
+.work-task-page ::deep textarea,
+button {
     background: #edf3f1;
     color: #193d46;
     border: none;
@@ -51,13 +67,18 @@ input, select, textarea, button {
     font-size: 14px;
 }
 
-input, select, textarea {
+.work-task-page ::deep input,
+.work-task-page ::deep select,
+.work-task-page ::deep textarea {
     width: 100%;
+    box-sizing: border-box;
 }
 
-textarea {
+.work-task-page ::deep textarea {
     min-height: 60px;
 }
+
+/* Knapper */
 
 button {
     color: #17675f;
@@ -70,12 +91,16 @@ button:hover:not(:disabled) {
     background: #c9e8df;
 }
 
-button:disabled, select:disabled {
+button:disabled,
+.work-task-page ::deep select:disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
 
-.item-row, .bottom-buttons {
+/* Rengøringsopgaver og tilføjede lokaler */
+
+.item-row,
+.bottom-buttons {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -89,6 +114,8 @@ button:disabled, select:disabled {
     margin-bottom: 10px;
 }
 
+/* Gem og annuller */
+
 .bottom-buttons {
     margin-top: 20px;
 }
@@ -97,10 +124,28 @@ button:disabled, select:disabled {
     min-width: 150px;
 }
 
+/* Statusbeskeder */
+
 .message {
     margin-top: 15px;
     font-size: 14px;
 }
+
+/* Valideringsbeskeder fra EditForm */
+
+.work-task-page ::deep .validation-message,
+.work-task-page ::deep .validation-errors {
+    color: #b42318;
+    font-size: 13px;
+}
+
+.work-task-page ::deep input.invalid,
+.work-task-page ::deep select.invalid,
+.work-task-page ::deep textarea.invalid {
+    outline: 1px solid #b42318;
+}
+
+/*  design til mobiltelefoner */
 
 @media (max-width: 768px) {
     .form-grid {
