@@ -27,9 +27,14 @@ namespace Backend.Controllers
             }
 
             // Kontrollerer den estimerede arbejdstid
-            if (workTask.EstWorkTime < 0)
+            if (workTask.EstWorkTime == null)
             {
-                return BadRequest("Arbejdstiden må ikke være negativ.");
+                return BadRequest("Du skal indtaste estimeret arbejdstid.");
+            }
+
+            if (workTask.EstWorkTime <= 0)
+            {
+                return BadRequest("Arbejdstiden skal være større end 0.");
             }
 
             // Gemmer arbejdsopgaven i databasen

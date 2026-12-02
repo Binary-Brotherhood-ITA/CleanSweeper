@@ -1,20 +1,21 @@
 @inject HttpClient Http
 @inject LoginService login
 
-<PageTitle>Opret arbejdsopgave</PageTitle>
 
 @if (isAuthorized)
 {
     <div class="work-task-page">
         
+        <h1>Opret arbejdsopgave</h1>
+
         <p class="subtitle">
             Sammensæt en arbejdsopgave med adresse, lokaler og rengøringsopgaver
         </p>
 
         <EditForm Model="@workTask" OnValidSubmit="@SaveWorkTask" FormName="CreateWorkTask">
 
-            <DataAnnotationsValidator />
-            <ValidationSummary />
+            <DataAnnotationsValidator/>
+            <ValidationSummary/>
 
             <fieldset disabled="@IsFormLocked()">
 
@@ -22,20 +23,20 @@
                     <div class="form-column">
 
                         <label>1. Indtast adresse</label>
-                        <InputText @bind-Value="workTask.Address"placeholder="Indtast adresse..." />
+                        <InputText @bind-Value="workTask.Address"placeholder="Indtast adresse..."/>
 
                         <label>2. Indtast kontaktperson</label>
-                        <InputText @bind-Value="workTask.ContactName" placeholder="Kontaktperson..." />
+                        <InputText @bind-Value="workTask.ContactName" placeholder="Kontaktperson..."/>
 
                         <label>3. Indtast kontaktnummer</label>
-                        <InputText @bind-Value="workTask.ContactPhone" placeholder="Kontaktnummer..." />
+                        <InputText @bind-Value="workTask.ContactPhone" placeholder="Kontaktnummer..."/>
 
-                        <InputTextArea @bind-Value="workTask.WorkTaskNote" placeholder="Særlige forhold..." />
+                        <InputTextArea @bind-Value="workTask.WorkTaskNote" placeholder="Særlige forhold..."/>
                     </div>
 
                     <div class="form-column time-column">
                         <label>Estimeret arbejdstid (min.)</label>
-                        <InputNumber @bind-Value="workTask.EstWorkTime" />
+                        <InputNumber @bind-Value="workTask.EstWorkTime"/>
                     </div>
                 </div>
 
@@ -44,12 +45,12 @@
                 <div class="form-grid" @key="room">
                     <div class="form-column">
 
-                        <InputText @bind-Value="room.Name" placeholder="Indtast navn på lokale..." />
+                        <InputText @bind-Value="room.Name" placeholder="Indtast navn på lokale..."/>
 
-                        <InputText @bind-Value="room.Type" placeholder="Indtast type af lokale..." />
+                        <InputText @bind-Value="room.Type" placeholder="Indtast type af lokale..."/>
 
 
-                        <InputTextArea @bind-Value="room.RoomNote" placeholder="Særlige forhold i lokalet..." />
+                        <InputTextArea @bind-Value="room.RoomNote" placeholder="Særlige forhold i lokalet..."/>
 
                         <label>Valgte rengøringsopgaver:</label>
 
