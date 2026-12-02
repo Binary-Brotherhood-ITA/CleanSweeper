@@ -1,7 +1,335 @@
-﻿@page "/useradmin"
+﻿
+@page "/useradmin"
+@using Core
+@using System.Net.Http.Json
+@inject HttpClient Http
+@inject LoginService login
 
-<PageTitle>User Administration</PageTitle>
+<PageTitle>Brugeradministration</PageTitle>
 
-<h1>Brugeradministration</h1>
+@if (isLoading)
+{
+    <p>Indlæser brugere...</p>
+}
+else if (isAuthorized)
+{
+    <div class="user-admin-page">
 
-// ADMINISTRATION AF RENGØRINGSOPGAVER UNDER CONSTRUCTION //
+        <p>@message</p>
+
+        @if (showCreateForm)
+        {
+            <h1>Opret ny bruger</h1>
+
+            <EditForm Model="@newUser" OnValidSubmit="@CreateUser">
+                <DataAnnotationsValidator />
+
+                <div class="form-grid">
+
+                    <div class="form-field">
+                        <label>Fornavn</label>
+                        <InputText @bind-Value="newUser.FirstName" />
+                    </div>
+
+                    <div class="form-field">
+                        <label>Efternavn</label>
+                        <InputText @bind-Value="newUser.LastName" />
+                    </div>
+
+                    <div class="form-field">
+                        <label>E-mail</label>
+                        <InputText @bind-Value="newUser.Email" />
+                    </div>
+
+                    <div class="form-field">
+                        <label>Telefonnummer</label>
+                        <InputText @bind-Value="newUser.Phone" />
+                    </div>
+
+                    <div class="form-field">
+                        <label>Ansættelsesdato</label>
+                        <InputDate @bind-Value="newUser.EmploymentDate" />
+                    </div>
+
+                    <div class="form-field">
+                        <label>Rolle</label>
+                        <InputSelect @bind-Value="newAccount.Role">
+                            <option value="Assistant">Assistent</option>
+                            <option value="Manager">Manager</option>
+                        </InputSelect>
+                    </div>
+
+                    <div class="form-field">
+                        <label>Brugernavn</label>
+                        <InputText @bind-Value="newAccount.Username" />
+                    </div>
+
+                    <div class="form-field">
+                        <label>Adgangskode</label>
+                        <InputText type="password"
+                                   @bind-Value="newAccount.Password" />
+                    </div>
+
+                </div>
+
+                <ValidationSummary />
+
+                <div class="form-buttons">
+                    <button type="button" @onclick="CancelCreate"
+                            disabled="@isSaving">
+                        Annuller
+                    </button>
+
+                    <button type="submit" disabled="@isSaving">
+                        Opret bruger
+                    </button>
+                </div>
+
+            </EditForm>
+        }
+        else
+        {
+            <h1>Brugeradministration</h1>
+
+            <div class="statistics">
+                <div class="stat-card">
+                    <h2>@assistantCount</h2>
+                    <p>Assistenter</p>
+                </div>
+
+                <div class="stat-card">
+                    <h2>@managerCount</h2>
+                    <p>Managers</p>
+                </div>
+            </div>
+
+            <div class="top-buttons">
+                <button @onclick="OpenCreateForm">
+                    + Opret bruger
+                </button>
+            </div>
+
+            <table class="user-table">
+                <thead>
+                    <tr>
+                        <th>Navn</th>
+                        <th>Brugernavn</th>
+                        <th>Rolle</th>
+                        <th>Status</th>
+                        <th>Handling</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (User user in users)
+                    {
+                        foreach (LoginResponse account in accounts)
+                        {
+                            if (user.Id == account.UserID)
+                            {
+                                <tr>
+                                    <td>@user.FirstName @user.LastName</td>
+                                    <td>@account.Username</td>
+
+                                    <td>
+                                        @if (account.Role == "Assistant")
+                                        {
+                                            <span>Assistent</span>
+                                        }
+                                        else
+                                        {
+                                            <span>Manager</span>
+                                        }
+                                    </td>
+
+                                    <td>Ikke registreret</td>
+                                    <td>
+                                        <button disabled>Rediger</button>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+}
+else
+{
+    <p>Du har ikke adgang til denne side.</p>
+}
+
+@code {
+    private List<User> users = new List<User>();
+    private List<LoginResponse> accounts = new List<LoginResponse>();
+
+    private User newUser = new User();
+    private UserAccount newAccount = new UserAccount();
+
+    private int assistantCount = 0;
+    private int managerCount = 0;
+
+    private bool isAuthorized = false;
+    private bool isLoading = true;
+    private bool showCreateForm = false;
+    private bool isSaving = false;
+
+    private string message = "";
+
+    // Kontrollerer om brugeren er Admin
+    protected override async Task OnInitializedAsync()
+    {
+        if (await login.IsLoggedIn())
+        {
+            string? role = await login.GetUserRole();
+
+            if (role == "Admin")
+            {
+                isAuthorized = true;
+                await GetUsers();
+            }
+        }
+
+        isLoading = false;
+    }
+
+    // Henter medarbejdere og brugerkonti
+    private async Task GetUsers()
+    {
+        try
+        {
+            List<User>? loadedUsers =
+                await Http.GetFromJsonAsync<List<User>>("api/user");
+
+            List<LoginResponse>? loadedAccounts =
+                await Http.GetFromJsonAsync<List<LoginResponse>>(
+                    "api/user/accounts");
+
+            if (loadedUsers == null)
+            {
+                message = "Kunne ikke hente medarbejdere.";
+                return;
+            }
+
+            if (loadedAccounts == null)
+            {
+                message = "Kunne ikke hente brugerkonti.";
+                return;
+            }
+
+            users = loadedUsers;
+
+            accounts.Clear();
+            assistantCount = 0;
+            managerCount = 0;
+
+            foreach (LoginResponse account in loadedAccounts)
+            {
+                if (account.Role == "Assistant")
+                {
+                    accounts.Add(account);
+                    assistantCount++;
+                }
+                else if (account.Role == "Manager")
+                {
+                    accounts.Add(account);
+                    managerCount++;
+                }
+            }
+        }
+        catch
+        {
+            message = "Der opstod en fejl ved hentning af brugere.";
+        }
+    }
+
+    // Åbner formularen
+    private void OpenCreateForm()
+    {
+        newUser = new User();
+        newAccount = new UserAccount();
+
+        newUser.EmploymentDate = DateTime.Today;
+        newAccount.Role = "Assistant";
+
+        message = "";
+        showCreateForm = true;
+    }
+
+    // Lukker formularen
+    private void CancelCreate()
+    {
+        newAccount.Password = "";
+        showCreateForm = false;
+        message = "";
+    }
+
+    // Sender den nye bruger til controlleren
+    private async Task CreateUser()
+    {
+        if (isSaving)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(newUser.FirstName))
+        {
+            message = "Fornavn skal udfyldes.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(newUser.LastName))
+        {
+            message = "Efternavn skal udfyldes.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(newAccount.Username))
+        {
+            message = "Brugernavn skal udfyldes.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(newAccount.Password))
+        {
+            message = "Adgangskode skal udfyldes.";
+            return;
+        }
+
+        isSaving = true;
+
+        try
+        {
+            // Sender begge objekter i én request
+            HttpResponseMessage response = await Http.PostAsJsonAsync(
+                "api/user",
+                new
+                {
+                    User = newUser,
+                    Account = newAccount
+                });
+
+            if (response.IsSuccessStatusCode)
+            {
+                newAccount.Password = "";
+                showCreateForm = false;
+                message = "Brugeren er oprettet.";
+
+                await GetUsers();
+            }
+            else
+            {
+                message = await response.Content.ReadAsStringAsync();
+            }
+        }
+        catch
+        {
+            message = "Der opstod en fejl ved oprettelsen.";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+}

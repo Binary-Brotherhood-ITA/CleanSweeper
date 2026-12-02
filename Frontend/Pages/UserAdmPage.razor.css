@@ -1,0 +1,178 @@
+﻿
+/* Hele brugeradministrationssiden */
+.user-admin-page {
+    padding: 20px;
+    color: #203d40;
+}
+
+/* Sidens overskrift */
+.user-admin-page h1 {
+    font-size: 28px;
+    font-weight: 600;
+    margin-bottom: 30px;
+}
+
+/* Placering af statistikkort */
+.statistics {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 40px;
+}
+
+/* Statistikkort */
+.stat-card {
+    background-color: white;
+    padding: 20px;
+    width: 250px;
+    border-radius: 8px;
+}
+
+/* Antal medarbejdere */
+.stat-card h2 {
+    color: #187968;
+    font-size: 30px;
+    margin: 0;
+}
+
+/* Teksten under antallet */
+.stat-card p {
+    margin: 0;
+    color: #536663;
+}
+
+/* Placering af opret-knappen */
+.top-buttons {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 25px;
+}
+
+/* Opret bruger-knappen */
+.top-buttons button {
+    background-color: #ccece3;
+    color: #176858;
+    border: none;
+    border-radius: 6px;
+    padding: 10px 25px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+/* Tabellen */
+.user-table {
+    width: 100%;
+    background-color: white;
+    border-collapse: collapse;
+}
+
+/* Tabellens overskrifter */
+.user-table th {
+    background-color: #e8f0ee;
+    color: #536663;
+    text-align: left;
+    text-transform: uppercase;
+    font-size: 12px;
+    padding: 12px;
+}
+
+/* Tabellens indhold */
+.user-table td {
+    padding: 15px 12px;
+    border-bottom: 4px solid #eef2f1;
+    font-size: 14px;
+}
+
+/* Medarbejderens navn */
+.user-table td:first-child {
+    font-weight: 600;
+}
+
+/* Rediger-knappen */
+.user-table button {
+    background: none;
+    border: none;
+    color: #187968;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* Farve når musen holdes over en række */
+.user-table tbody tr:hover {
+    background-color: #f3f8f6;
+}
+
+/* Deaktiverede knapper */
+.user-admin-page button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Placering af formularens felter */
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    max-width: 850px;
+}
+
+/* Hvert felt med label og input */
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+/* Teksten over inputfelterne */
+.form-field label {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+/* Design af inputfelter */
+.form-field ::deep input,
+.form-field ::deep select {
+    background-color: #e3eeea;
+    border: 1px solid #d5e5df;
+    border-radius: 6px;
+    padding: 12px;
+    width: 100%;
+    box-sizing: border-box;
+    color: #203d40;
+}
+
+/* Placering af knapper */
+.form-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 15px;
+    margin-top: 30px;
+    max-width: 850px;
+}
+
+/* Annuller-knappen */
+.form-buttons button[type="button"] {
+    background-color: #e3e9e7;
+    color: #536663;
+    border: none;
+    border-radius: 6px;
+    padding: 12px 25px;
+    cursor: pointer;
+}
+
+/* Opret bruger-knappen */
+.form-buttons button[type="submit"] {
+    background-color: #bce3d6;
+    color: #176858;
+    border: none;
+    border-radius: 6px;
+    padding: 12px 25px;
+    cursor: pointer;
+}
+
+/* Tilpasser formularen til mindre skærme */
+@media (max-width: 650px) {
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
