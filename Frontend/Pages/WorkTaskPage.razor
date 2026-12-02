@@ -5,7 +5,7 @@
 
 <PageTitle>Opret arbejdsopgave</PageTitle>
 
-@if (isManager)
+@if (isAuthorized)
 {
     <div class="work-task-page">
         <h1>Opret arbejdsopgave</h1>
@@ -115,7 +115,7 @@ else
 
     private int selectedTaskId = 0;
     private string message = "";
-    private bool isManager;
+    private bool isAuthorized;
     private bool isSaving;
     private bool saveUncertain;
     //=> beregner værdien, hver gang du bruger FormLocked.
@@ -125,9 +125,9 @@ else
     // Henter rengøringsopgaver fra databasen
     protected override async Task OnInitializedAsync()
     {
-        isManager = await login.IsLoggedIn() && await login.GetUserRole() == "Manager";
+        isAuthorized = await login.IsLoggedIn() && await login.GetUserRole() == "Manager";
 
-        if (!isManager) return;
+        if (!isAuthorized) return;
 
         try
         {
@@ -178,7 +178,7 @@ else
     // Gemmer arbejdsopgaven og dens lokaler i databasen
     private async Task SaveWorkTask()
     {
-        if (isSaving || saveUncertain || !isManager) return;
+        if (isSaving || saveUncertain || !isAuthorized) return;
 
         if (workTask.Id == 0 &&
             (string.IsNullOrWhiteSpace(workTask.Address) || rooms.Count == 0 ||
