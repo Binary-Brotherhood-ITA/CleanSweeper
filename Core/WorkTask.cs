@@ -13,6 +13,8 @@ namespace Core
         public string? ContactName { get; set; }
         public string? ContactPhone { get; set; }
         public string? WorkTaskNote { get; set; }
+
+        [Required(ErrorMessage = "Du skal indtaste estimeret arbejdstid.")]
         [Range(1, 100000, ErrorMessage = "Arbejdstiden skal være større end 0.")]
         public int? EstWorkTime { get; set; }
         public int? AssignedToUserID { get; set; }
