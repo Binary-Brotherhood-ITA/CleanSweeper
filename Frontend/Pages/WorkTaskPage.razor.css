@@ -1,0 +1,149 @@
+
+.work-task-page {
+    padding: 20px 10px;
+    color: #193d46;
+    font-family: Arial, sans-serif;
+    max-width: 1200px;
+}
+
+/* Overskrifter og tekst */
+
+h1 {
+    font-size: 30px;
+    font-weight: 700;
+}
+
+.work-task-page ::deep h2 {
+    font-size: 15px;
+    color: #54737a;
+    margin: 20px 0 10px;
+}
+
+.work-task-page ::deep .subtitle,
+.work-task-page ::deep label {
+    font-size: 14px;
+    color: #54737a;
+}
+
+.work-task-page ::deep label {
+    font-weight: 600;
+}
+
+/* Formularens layout */
+
+.work-task-page ::deep .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+}
+
+.work-task-page ::deep .form-column {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.work-task-page ::deep .time-column {
+    padding-top: 85px;
+}
+
+/* Inputfelter og knapper */
+
+.work-task-page ::deep input,
+.work-task-page ::deep select,
+.work-task-page ::deep textarea,
+.work-task-page ::deep button {
+    background: #edf3f1;
+    color: #193d46;
+    border: none;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 14px;
+}
+
+.work-task-page ::deep input,
+.work-task-page ::deep select,
+.work-task-page ::deep textarea {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.work-task-page ::deep textarea {
+    min-height: 60px;
+}
+
+.work-task-page ::deep button {
+    color: #17675f;
+    background: #e6efec;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.work-task-page ::deep button:hover {
+    background: #c9e8df;
+}
+
+/* Rengøringsopgaver og lokaler */
+
+.work-task-page ::deep .item-row,
+.work-task-page ::deep .bottom-buttons {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+}
+
+.work-task-page ::deep .room-card {
+    background: #edf3f1;
+    padding: 12px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+}
+
+/* Gem og annuller */
+
+.work-task-page ::deep .bottom-buttons {
+    margin-top: 20px;
+}
+
+.work-task-page ::deep .bottom-buttons button {
+    min-width: 150px;
+}
+
+/* Statusbeskeder */
+
+.work-task-page ::deep .message {
+    margin-top: 15px;
+    font-size: 14px;
+}
+
+/* Valideringsbeskeder */
+
+.work-task-page ::deep .validation-message,
+.work-task-page ::deep .validation-errors {
+    color: #b42318;
+    font-size: 13px;
+}
+
+.work-task-page ::deep input.invalid,
+.work-task-page ::deep select.invalid,
+.work-task-page ::deep textarea.invalid {
+    outline: 1px solid #b42318;
+}
+
+/* Design til mobiltelefoner */
+
+@media (max-width: 768px) {
+
+    .work-task-page ::deep .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .work-task-page ::deep .time-column {
+        padding-top: 0;
+    }
+
+    .work-task-page ::deep .bottom-buttons {
+        flex-wrap: wrap;
+    }
+}

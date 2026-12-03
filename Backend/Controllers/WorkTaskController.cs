@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿
+using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
 using Backend.Repositories;
 using Core;
 
@@ -9,53 +11,92 @@ namespace Backend.Controllers
     public class WorkTaskController : ControllerBase
     {
         private readonly WorkTaskRepository wtr;
+        private readonly CleaningTaskRepository ctr;
 
-        // Modtager repository gennem Dependency Injection
-        public WorkTaskController(WorkTaskRepository workTaskRepository)
+
+        // Constructor
+        public WorkTaskController(
+            WorkTaskRepository workTaskRepository,
+            CleaningTaskRepository cleaningTaskRepository)
         {
             wtr = workTaskRepository;
+            ctr = cleaningTaskRepository;
         }
-        
-        /* GetCompletedWorkTasks() (US-31):
-         * 1. Kalder repository for at hente afsluttede arbejdsopgaver.
-         * 2. Gemmer arbejdsopgaverne i en liste.
-         * 3. Returnerer listen med HTTP 200 OK.
-         */
+
+
+        // Henter afsluttede arbejdsopgaver (US-31)
         [HttpGet("completed")]
         public IActionResult GetCompletedWorkTasks()
         {
-            List<WorkTask> workTasks = wtr.GetCompletedWorkTasks();
+            List<WorkTask> workTasks =
+                wtr.GetCompletedWorkTasks();
 
             return Ok(workTasks);
         }
 
-        // Opretter en arbejdsopgave (US-18, US-19, US-24)
+
+        // Opretter arbejdsopgaven og dens lokaler
         [HttpPost]
-        public IActionResult CreateWorkTask(WorkTask workTask)
+        public IActionResult CreateWorkTask(
+            CreateWorkTaskRequest request)
         {
-            // Kontrollerer, at adressen er udfyldt
-            if (string.IsNullOrWhiteSpace(workTask.Address))
+            // Kontrollerer rengøringsopgaverne i hvert lokale
+            foreach (Room room in request.Rooms)
             {
-                return BadRequest("Arbejdsopgaven skal have en adresse.");
+                if (room == null)
+                {
+                    return BadRequest("Ugyldigt lokale.");
+                }
+
+                List<CleaningTask> checkedTasks = new();
+
+                foreach (CleaningTask task in room.CleaningTasks)
+                {
+                    if (task == null)
+                    {
+                        return BadRequest("Ugyldig rengøringsopgave.");
+                    }
+
+                    // Finder rengøringsopgaven i kataloget
+                    CleaningTask? cleaningTask =
+                        ctr.GetById(task.Id);
+
+                    if (cleaningTask == null)
+                    {
+                        return BadRequest(
+                            "Rengøringsopgaven findes ikke.");
+                    }
+
+                    if (cleaningTask.Name != task.Name)
+                    {
+                        return BadRequest(
+                            "Rengøringsopgaven er ændret.");
+                    }
+
+                    // Kontrollerer om opgaven allerede er tilføjet
+                    foreach (CleaningTask checkedTask in checkedTasks)
+                    {
+                        if (checkedTask.Id == task.Id)
+                        {
+                            return BadRequest(
+                                "Rengøringsopgaven er allerede tilføjet.");
+                        }
+                    }
+
+                    checkedTasks.Add(cleaningTask);
+                }
+
+                // Bevarer embedding af rengøringsopgaver
+                room.CleaningTasks = checkedTasks;
             }
 
-            // Kontrollerer den estimerede arbejdstid
-            if (workTask.EstWorkTime == null)
-            {
-                return BadRequest("Du skal indtaste estimeret arbejdstid.");
-            }
-
-            if (workTask.EstWorkTime <= 0)
-            {
-                return BadRequest("Arbejdstiden skal være større end 0.");
-            }
-
-            // Gemmer arbejdsopgaven i databasen
-            WorkTask? created = wtr.CreateWorkTask(workTask);
+            // Gemmer arbejdsopgaven og alle lokaler samlet
+            WorkTask? created = wtr.CreateWorkTask(
+                request.WorkTask,
+                request.Rooms);
 
             if (created != null)
             {
-                // Returnerer arbejdsopgaven med det genererede ID
                 return Ok(created);
             }
             else
@@ -63,5 +104,17 @@ namespace Backend.Controllers
                 return StatusCode(500);
             }
         }
+    }
+
+
+    // Samler oplysningerne fra frontend i én request
+    public class CreateWorkTaskRequest
+    {
+        [Required]
+        public WorkTask WorkTask { get; set; } = null!;
+
+        [Required]
+        [MinLength(1, ErrorMessage = "Tilføj mindst ét lokale.")]
+        public List<Room> Rooms { get; set; } = new();
     }
 }
