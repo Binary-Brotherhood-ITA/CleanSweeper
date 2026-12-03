@@ -1,0 +1,299 @@
+@page "/history"
+@using Core
+@using System.Net.Http.Json
+@inject HttpClient Http
+@inject LoginService login
+
+<h3>Historik</h3>
+
+<p>Oversigt over afsluttede arbejdsopgaver.</p>
+
+@if (isAuthorized)
+{
+    @* Søgefelt til filtrering af arbejdsopgaver (US-33) *@
+    <div class="mb-3">
+        <label>Søg efter adresse eller assistent</label>
+        <input type="text"
+               class="form-control"
+               placeholder="Søg..."
+               @bind="searchText"
+               @bind:event="oninput"/>
+    </div>
+
+    @* Filtrering efter afslutningsdato (US-33) *@
+    <div class="mb-3">
+        <label>Afslutningsdato</label>
+        <input type="date"
+               class="form-control"
+               @bind="selectedDate"/>
+    </div>
+
+    @* Nulstiller søgefelt og datofilter *@
+    <button class="btn btn-secondary mb-3" @onclick="ResetFilters">
+        Nulstil filtre
+    </button>
+
+    <p>Viser @GetFilteredWorkTasks().Count af @completedWorkTasks.Count afsluttede arbejdsopgaver.</p>
+
+    @* Viser indlæsning, fejlbesked eller arbejdsopgaver *@
+    @if (isLoading)
+    {
+        <p>Indlæser historik...</p>
+    }
+    else if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="alert alert-danger">
+            @errorMessage
+        </div>
+    }
+    else if (GetFilteredWorkTasks().Count == 0)
+    {
+        <p>Ingen arbejdsopgaver matcher din søgning.</p>
+    }
+    else
+    {
+        <table class="table table-striped">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Adresse</th>
+                <th>Assistent</th>
+                <th>Afslutningsdato</th>
+                <th>Estimeret arbejdstid</th>
+                <th>Faktisk arbejdstid</th>
+                <th>Status</th>
+            </tr>
+            </thead>
+
+            <tbody>
+            @* Gennemgår alle afsluttede arbejdsopgaver *@
+            @foreach (WorkTask workTask in GetFilteredWorkTasks())
+            {
+                <tr>
+                    <td>@workTask.Id</td>
+                    <td>@workTask.Address</td>
+                    <td>@GetAssistantName(workTask)</td>
+                    <td>@(workTask.CompletedAt?.ToLocalTime().ToString("dd-MM-yyyy"))</td>
+                    <td>@workTask.EstWorkTime min.</td>
+                    <td>@GetActualWorkTime(workTask)</td>
+                    <td>@workTask.Status</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+}
+else if (isLoading)
+{
+    <p>Indlæser historik...</p>
+}
+else if (!string.IsNullOrWhiteSpace(errorMessage))
+{
+    <div class="alert alert-danger">
+        @errorMessage
+    </div>
+}
+else
+{
+    <p>Du har ikke rettighed til at se indholdet.</p>
+}
+
+@code {
+    // Liste til opbevaring af afsluttede arbejdsopgaver
+    private List<WorkTask> completedWorkTasks = new List<WorkTask>();
+
+    // Gemmer brugernes ID og fulde navn
+    private Dictionary<int, string> assistantNames = new Dictionary<int, string>();
+
+    // Gemmer brugerens indtastning i søgefeltet
+    private string searchText = "";
+
+    // Gemmer den valgte afslutningsdato
+    private DateTime? selectedDate;
+    
+    // Gemmer en eventuel fejlbesked
+    private string errorMessage = "";
+
+    // Angiver, om siden stadig henter data
+    private bool isLoading = true;
+    
+    // Angiver, om brugeren har adgang til historiksiden
+    private bool isAuthorized = false;
+
+    /* OnInitializedAsync():
+     * 1. Kontrollerer, om brugeren er logget ind.
+     * 2. Kontrollerer, om brugeren har rollen Manager.
+     * 3. Henter arbejdsopgaver og brugernes navne.
+     * 4. Håndterer eventuelle fejl under API-kaldene.
+     * 5. Afslutter indlæsningen.
+     */
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            // Kontrollerer, om brugeren er logget ind
+            if (await login.IsLoggedIn() == false)
+            {
+                return;
+            }
+
+            // Kontrollerer, om brugeren har rollen Manager
+            if (await login.GetUserRole() == "Manager")
+            {
+                isAuthorized = true;
+
+                await GetCompletedWorkTasks();
+                await GetAssistantNames();
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = "Kunne ikke indlæse historikken.";
+
+            Console.WriteLine(ex.Message);
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    
+    }
+
+    /* GetCompletedWorkTasks():
+     * 1. Sender en GET-request til Backend.
+     * 2. Modtager afsluttede arbejdsopgaver som JSON.
+     * 3. Gemmer arbejdsopgaverne i listen.
+     */
+    private async Task GetCompletedWorkTasks()
+    {
+        completedWorkTasks = await Http.GetFromJsonAsync<List<WorkTask>>(
+            "api/worktask/completed") ?? new List<WorkTask>();
+    }
+
+    /* GetActualWorkTime():
+     * 1. Kontrollerer, om start- og afslutningstidspunkt findes.
+     * 2. Beregner forskellen mellem de to tidspunkter.
+     * 3. Returnerer det faktiske tidsforbrug i minutter.
+     */
+    private string GetActualWorkTime(WorkTask workTask)
+    {
+        if (workTask.StartedAt == null || workTask.CompletedAt == null)
+        {
+            return "Ikke registreret";
+        }
+
+        TimeSpan actualWorkTime = workTask.CompletedAt.Value
+                                  - workTask.StartedAt.Value;
+
+        return actualWorkTime.TotalMinutes.ToString("0") + " min.";
+    }
+
+    /* GetAssistantNames() (US-32):
+     * 1. Gennemgår alle afsluttede arbejdsopgaver.
+     * 2. Finder den tildelte brugers ID.
+     * 3. Henter brugerens navn fra Backend.
+     * 4. Gemmer ID og navn i vores Dictionary.
+     */
+    private async Task GetAssistantNames()
+    {
+        foreach (WorkTask workTask in completedWorkTasks)
+        {
+            // Springer arbejdsopgaver uden en tildelt bruger over
+            if (workTask.AssignedToUserID == null)
+            {
+                continue;
+            }
+
+            int userID = workTask.AssignedToUserID.Value;
+
+            // Kontrollerer, om navnet allerede er hentet
+            if (!assistantNames.ContainsKey(userID))
+            {
+                using var response = await Http.GetAsync($"api/user/{userID}/name");
+
+                if (response.IsSuccessStatusCode)
+                {
+                    string? name = await response.Content.ReadFromJsonAsync<string>();
+
+                    assistantNames[userID] = name ?? "Ukendt bruger";
+                }
+                else if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+                {
+                    assistantNames[userID] = "Ukendt bruger";
+                }
+                else
+                {
+                    assistantNames[userID] = "Kunne ikke hente navn";
+                }
+            }
+        }
+    }
+
+    /* GetAssistantName():
+     * 1. Kontrollerer, om arbejdsopgaven har en tildelt bruger.
+     * 2. Finder brugerens navn i vores Dictionary.
+     * 3. Returnerer navnet til tabellen.
+     */
+    private string GetAssistantName(WorkTask workTask)
+    {
+        if (workTask.AssignedToUserID == null)
+        {
+            return "Ikke tildelt";
+        }
+
+        int userID = workTask.AssignedToUserID.Value;
+
+        if (assistantNames.ContainsKey(userID))
+        {
+            return assistantNames[userID];
+        }
+
+        return "Ukendt bruger";
+    }
+    
+    /* GetFilteredWorkTasks() (US-33):
+     * 1. Kontrollerer, om søgefeltet er tomt.
+     * 2. Søger efter adresse eller assistentens navn.
+     * 3. Returnerer arbejdsopgaver, der matcher søgningen.
+     */
+    /* GetFilteredWorkTasks() (US-33):
+     * 1. Opretter en liste med alle afsluttede arbejdsopgaver.
+     * 2. Filtrerer efter adresse eller assistentens navn.
+     * 3. Filtrerer efter den valgte afslutningsdato.
+     * 4. Returnerer de arbejdsopgaver, der matcher filtreringen.
+     */
+    private List<WorkTask> GetFilteredWorkTasks()
+    {
+        List<WorkTask> filteredWorkTasks = completedWorkTasks;
+
+        // Filtrerer efter adresse eller assistentens navn
+        if (!string.IsNullOrWhiteSpace(searchText))
+        {
+            filteredWorkTasks = filteredWorkTasks.Where(workTask =>
+                workTask.Address.Contains(searchText, StringComparison.OrdinalIgnoreCase)
+                || GetAssistantName(workTask).Contains(searchText, StringComparison.OrdinalIgnoreCase)
+            ).ToList();
+        }
+
+        // Filtrerer efter den valgte afslutningsdato
+        if (selectedDate != null)
+        {
+            filteredWorkTasks = filteredWorkTasks.Where(workTask =>
+                workTask.CompletedAt?.ToLocalTime().Date == selectedDate.Value.Date
+            ).ToList();
+        }
+
+        return filteredWorkTasks;
+    }
+    
+    /* ResetFilters():
+     * 1. Tømmer søgefeltet.
+     * 2. Fjerner den valgte dato.
+     * 3. Viser igen alle afsluttede arbejdsopgaver.
+     */
+    private void ResetFilters()
+    {
+        searchText = "";
+        selectedDate = null;
+    }
+}

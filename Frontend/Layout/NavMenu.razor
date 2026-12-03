@@ -51,6 +51,17 @@
                 </NavLink>
             </div>
         }
+        
+        @* Historik vises kun i menuen for Manager (US-31) *@
+        @if (userRole == "Manager")
+        {
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="history">
+                    <img src="icons/history.svg" class="nav-menu-icon" alt="" />
+                    Historik
+                </NavLink>
+            </div>
+        }
     </nav>
 </div>
 

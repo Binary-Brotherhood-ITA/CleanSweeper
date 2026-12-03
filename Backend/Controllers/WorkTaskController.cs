@@ -15,6 +15,19 @@ namespace Backend.Controllers
         {
             wtr = workTaskRepository;
         }
+        
+        /* GetCompletedWorkTasks() (US-31):
+         * 1. Kalder repository for at hente afsluttede arbejdsopgaver.
+         * 2. Gemmer arbejdsopgaverne i en liste.
+         * 3. Returnerer listen med HTTP 200 OK.
+         */
+        [HttpGet("completed")]
+        public IActionResult GetCompletedWorkTasks()
+        {
+            List<WorkTask> workTasks = wtr.GetCompletedWorkTasks();
+
+            return Ok(workTasks);
+        }
 
         // Opretter en arbejdsopgave (US-18, US-19, US-24)
         [HttpPost]

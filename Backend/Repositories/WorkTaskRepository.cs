@@ -24,9 +24,18 @@ namespace Backend.Repositories
         {
             return _worktasks.Find(_ => true).ToList();
         }
+        
+        /* GetCompletedWorkTasks():
+         * Henter alle afsluttede arbejdsopgaver.
+         * Filtrerer efter status "Completed".
+         * Returnerer en liste med afsluttede arbejdsopgaver.
+         */
+        public List<WorkTask> GetCompletedWorkTasks()
+        {
+            return _worktasks.Find(w => w.Status == "Completed").ToList();
+        }
 
-
-
+        
         // Henter en arbejdsopgave ud fra dens ID
         public WorkTask? GetWorkTaskByID(int id)
         {
