@@ -1,3 +1,4 @@
+
 using System;
 using System.Collections.Generic;
 using MongoDB.Driver;
@@ -9,80 +10,101 @@ namespace Backend.Repositories
     {
         private readonly IMongoCollection<Room> _rooms;
 
-        /* Constructor:
-         * 1. Modtager databasen gennem Dependency Injection.
-         * 2. Vælger Rooms collection i databasen.
-         * 3. Gemmer collection i feltet _rooms.
-         */
+
+        // Constructor
         public RoomRepository(IMongoDatabase database)
         {
             _rooms = database.GetCollection<Room>("Rooms");
         }
 
-        /* Henter alle lokaler fra databasen.
-         * Resultatet gemmes i en liste og returneres.
-         */
+
+        // Henter alle lokaler
         public List<Room> GetAll()
         {
-            List<Room> rooms = _rooms.Find(room => true).ToList();
-            return rooms;
+            return _rooms.Find(room => true).ToList();
         }
-        
-        /* Søger efter et lokale med det angivne id.
-         * Hvis lokalet findes, returneres et Room objekt.
-         * Ellers returneres null.
-         */
+
+
+        // Henter et lokale ud fra dets ID
         public Room? GetById(int id)
         {
-            Room? room = _rooms.Find(r => r.Id == id).FirstOrDefault();
-            return room;
+            return _rooms
+                .Find(r => r.Id == id)
+                .FirstOrDefault();
         }
-        
-        /* Henter alle lokaler, der tilhører en bestemt WorkTask.
-         * Søger efter lokaler med det angivne WorkTaskID.
-         * Resultatet gemmes i en liste og returneres.
-         */
+
+
+        // Henter lokaler til en bestemt arbejdsopgave
         public List<Room> GetByWorkTaskId(int workTaskId)
         {
-            List<Room> rooms = _rooms.Find(r => r.WorkTaskID == workTaskId).ToList();
-            return rooms;
+            return _rooms
+                .Find(r => r.WorkTaskID == workTaskId)
+                .ToList();
         }
-        
-        /* Opretter et nyt lokale med et automatisk ID.
-         * Finder det højeste eksisterende ID og lægger 1 til.
-         * Returnerer true ved succes og false ved databasefejl.
-         */
+
+
+        // Opretter et enkelt lokale
         public bool Create(Room room)
         {
             try
             {
-                // Finder lokalet med det højeste ID
-                Room? highestRoom = _rooms.Find(r => true)
-                    .SortByDescending(r => r.Id).FirstOrDefault();
+                Room? highestRoom = _rooms
+                    .Find(r => true)
+                    .SortByDescending(r => r.Id)
+                    .FirstOrDefault();
 
-                // Starter med ID 1
                 int nextId = 1;
 
-                // Lægger 1 til det højeste eksisterende ID
                 if (highestRoom != null)
                 {
                     nextId = highestRoom.Id + 1;
                 }
 
-                // Tildeler lokalet det nye ID
                 room.Id = nextId;
 
-                // Gemmer lokalet i MongoDB
                 _rooms.InsertOne(room);
 
                 return true;
             }
             catch (MongoException ex)
             {
-                // Viser databasefejlen i konsollen
                 Console.WriteLine("MongoDB fejl: " + ex.Message);
+
                 return false;
             }
+        }
+
+
+        // Opretter alle lokaler i samme transaktion
+        public void CreateRooms(
+            IClientSessionHandle session,
+            List<Room> rooms,
+            int workTaskId)
+        {
+            // Finder lokalet med det højeste ID
+            Room? highestRoom = _rooms
+                .Find(session, r => true)
+                .SortByDescending(r => r.Id)
+                .FirstOrDefault();
+
+            int nextId = 1;
+
+            if (highestRoom != null)
+            {
+                nextId = highestRoom.Id + 1;
+            }
+
+            // Tildeler ID og tilknytter arbejdsopgaven
+            foreach (Room room in rooms)
+            {
+                room.Id = nextId;
+                room.WorkTaskID = workTaskId;
+
+                nextId++;
+            }
+
+            // Gemmer alle lokaler samlet
+            _rooms.InsertMany(session, rooms);
         }
     }
 }

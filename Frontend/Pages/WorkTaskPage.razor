@@ -1,6 +1,86 @@
 ﻿@page "/worktask"
 @using Frontend.Components.Shared
 
+@inject HttpClient Http
+@inject LoginService login
+
 <PageTitle>Opret arbejdsopgave</PageTitle>
 
-<WorkTaskForm />
+@if (isAuthorized)
+{
+    <div class="work-task-page">
+
+        <h1>Opret arbejdsopgave</h1>
+
+        <p class="subtitle">
+            Sammensæt en arbejdsopgave med adresse,
+            lokaler og rengøringsopgaver
+        </p>
+
+        <WorkTaskForm OnSaveWorkTask="@SaveWorkTask" />
+
+        <p class="message">@message</p>
+
+    </div>
+}
+else
+{
+    <p>Indlæser eller ingen adgang til siden.</p>
+}
+
+@code {
+    private bool isAuthorized = false;
+    private string message = "";
+
+    // Kontrollerer om brugeren har adgang til siden
+    protected override async Task OnInitializedAsync()
+    {
+        if (await login.IsLoggedIn() == false)
+        {
+            return;
+        }
+
+        if (await login.GetUserRole() == "Manager")
+        {
+            isAuthorized = true;
+        }
+    }
+
+    // Gemmer arbejdsopgaven og dens lokaler
+    private async Task<bool> SaveWorkTask(
+        WorkTask workTask, List<Room> rooms)
+    {
+        if (isAuthorized == false)
+        {
+            return false;
+        }
+
+        try
+        {
+            workTask.CreatedByUserID = await login.GetUserId();
+
+            HttpResponseMessage response =
+                await Http.PostAsJsonAsync("api/worktask", new
+                {
+                    WorkTask = workTask,
+                    Rooms = rooms
+                });
+
+            if (response.IsSuccessStatusCode)
+            {
+                message = "Arbejdsopgaven er oprettet!";
+                StateHasChanged();
+                return true;
+            }
+
+            message = "Arbejdsopgaven kunne ikke gemmes.";
+        }
+        catch
+        {
+            message = "Kunne ikke få svar fra serveren.";
+        }
+
+        StateHasChanged();
+        return false;
+    }
+}
