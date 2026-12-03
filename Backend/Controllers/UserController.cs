@@ -189,7 +189,19 @@ namespace Backend.Controllers
             return Ok("Brugeren er opdateret.");
         }
 
+        // Henter medarbejderens fulde navn (US-32)
+        [HttpGet("{id}/name")]
+        public IActionResult GetUserNameByID(int id)
+        {
+            User? user = ur.GetUserByID(id);
 
+            if (user == null)
+            {
+                return NotFound("Brugeren blev ikke fundet.");
+            }
+
+            return new JsonResult(user.FirstName + " " + user.LastName);
+        }
 
         // Samler oplysningerne fra frontend
         public class CreateUserRequest
