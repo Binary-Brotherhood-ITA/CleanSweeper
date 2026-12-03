@@ -1,5 +1,4 @@
-﻿
-@page "/useradmin"
+﻿@page "/useradmin"
 @using Core
 @using System.Net.Http.Json
 @inject HttpClient Http
@@ -19,9 +18,16 @@ else if (isAuthorized)
 
         @if (showCreateForm)
         {
-            <h1>Opret ny bruger</h1>
+            @if (isEditing)
+            {
+                <h1>Rediger bruger</h1>
+            }
+            else
+            {
+                <h1>Opret ny bruger</h1>
+            }
 
-            <EditForm Model="@newUser" OnValidSubmit="@CreateUser">
+            <EditForm Model="@newUser" OnValidSubmit="@SaveUser">
                 <DataAnnotationsValidator />
 
                 <div class="form-grid">
@@ -46,10 +52,23 @@ else if (isAuthorized)
                         <InputText @bind-Value="newUser.Phone" />
                     </div>
 
-                    <div class="form-field">
-                        <label>Ansættelsesdato</label>
-                        <InputDate @bind-Value="newUser.EmploymentDate" />
-                    </div>
+                    @if (isEditing)
+                    {
+                        <div class="form-field">
+                            <label>Status</label>
+                            <InputSelect @bind-Value="newAccount.IsActive">
+                                <option value="true">Aktiv</option>
+                                <option value="false">Deaktiveret</option>
+                            </InputSelect>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="form-field">
+                            <label>Ansættelsesdato</label>
+                            <InputDate @bind-Value="newUser.EmploymentDate" />
+                        </div>
+                    }
 
                     <div class="form-field">
                         <label>Rolle</label>
@@ -65,7 +84,15 @@ else if (isAuthorized)
                     </div>
 
                     <div class="form-field">
-                        <label>Adgangskode</label>
+                        @if (isEditing)
+                        {
+                            <label>Ny adgangskode (valgfrit)</label>
+                        }
+                        else
+                        {
+                            <label>Adgangskode</label>
+                        }
+
                         <InputText type="password"
                                    @bind-Value="newAccount.Password" />
                     </div>
@@ -75,13 +102,19 @@ else if (isAuthorized)
                 <ValidationSummary />
 
                 <div class="form-buttons">
-                    <button type="button" @onclick="CancelCreate"
-                            disabled="@isSaving">
+                    <button type="button" @onclick="CancelCreate">
                         Annuller
                     </button>
 
-                    <button type="submit" disabled="@isSaving">
-                        Opret bruger
+                    <button type="submit">
+                        @if (isEditing)
+                        {
+                            <span>Gem ændringer</span>
+                        }
+                        else
+                        {
+                            <span>Opret bruger</span>
+                        }
                     </button>
                 </div>
 
@@ -142,9 +175,25 @@ else if (isAuthorized)
                                         }
                                     </td>
 
-                                    <td>Ikke registreret</td>
                                     <td>
-                                        <button disabled>Rediger</button>
+                                        @if (account.IsActive)
+                                        {
+                                            <span class="status-active">
+                                                Aktiv
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="status-inactive">
+                                                Deaktiveret
+                                            </span>
+                                        }
+                                    </td>
+
+                                    <td>
+                                        <button @onclick="() => OpenEditForm(user, account)">
+                                            Rediger
+                                        </button>
                                     </td>
                                 </tr>
                             }
@@ -173,7 +222,10 @@ else
     private bool isAuthorized = false;
     private bool isLoading = true;
     private bool showCreateForm = false;
-    private bool isSaving = false;
+    private bool isEditing = false;
+
+    // Gemmer kontoens oprindelige status
+    private bool originalStatus = true;
 
     private string message = "";
 
@@ -244,7 +296,7 @@ else
         }
     }
 
-    // Åbner formularen
+    // Åbner formularen til oprettelse
     private void OpenCreateForm()
     {
         newUser = new User();
@@ -252,9 +304,41 @@ else
 
         newUser.EmploymentDate = DateTime.Today;
         newAccount.Role = "Assistant";
+        newAccount.IsActive = true;
 
-        message = "";
+        originalStatus = true;
+        isEditing = false;
         showCreateForm = true;
+        message = "";
+    }
+
+    // Åbner formularen til redigering
+    private void OpenEditForm(User user, LoginResponse account)
+    {
+        newUser = new User();
+
+        newUser.Id = user.Id;
+        newUser.FirstName = user.FirstName;
+        newUser.LastName = user.LastName;
+        newUser.Email = user.Email;
+        newUser.Phone = user.Phone;
+        newUser.EmploymentDate = user.EmploymentDate;
+        newUser.TerminationDate = user.TerminationDate;
+
+        newAccount = new UserAccount();
+
+        newAccount.UserID = account.UserID;
+        newAccount.Username = account.Username;
+        newAccount.Role = account.Role;
+        newAccount.Password = "";
+        newAccount.IsActive = account.IsActive;
+
+        // Gemmer den oprindelige status
+        originalStatus = account.IsActive;
+
+        isEditing = true;
+        showCreateForm = true;
+        message = "";
     }
 
     // Lukker formularen
@@ -262,17 +346,13 @@ else
     {
         newAccount.Password = "";
         showCreateForm = false;
+        isEditing = false;
         message = "";
     }
 
-    // Sender den nye bruger til controlleren
-    private async Task CreateUser()
+    // Gemmer en ny eller eksisterende bruger
+    private async Task SaveUser()
     {
-        if (isSaving)
-        {
-            return;
-        }
-
         if (string.IsNullOrWhiteSpace(newUser.FirstName))
         {
             message = "Fornavn skal udfyldes.";
@@ -291,30 +371,74 @@ else
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(newAccount.Password))
+        if (isEditing == false)
         {
-            message = "Adgangskode skal udfyldes.";
-            return;
+            if (string.IsNullOrWhiteSpace(newAccount.Password))
+            {
+                message = "Adgangskode skal udfyldes.";
+                return;
+            }
         }
-
-        isSaving = true;
 
         try
         {
-            // Sender begge objekter i én request
-            HttpResponseMessage response = await Http.PostAsJsonAsync(
-                "api/user",
-                new
-                {
-                    User = newUser,
-                    Account = newAccount
-                });
+            HttpResponseMessage response;
+
+            if (isEditing)
+            {
+                // Opdaterer brugeroplysninger
+                response = await Http.PutAsJsonAsync(
+                    $"api/user/{newUser.Id}",
+                    new
+                    {
+                        User = newUser,
+                        Account = newAccount
+                    });
+            }
+            else
+            {
+                // Opretter en ny bruger
+                response = await Http.PostAsJsonAsync(
+                    "api/user",
+                    new
+                    {
+                        User = newUser,
+                        Account = newAccount
+                    });
+            }
 
             if (response.IsSuccessStatusCode)
             {
+                if (isEditing)
+                {
+                    // Opdaterer kun status, hvis den er ændret
+                    if (originalStatus != newAccount.IsActive)
+                    {
+                        HttpResponseMessage statusResponse =
+                            await Http.PatchAsJsonAsync(
+                                $"api/user/{newUser.Id}/status",
+                                newAccount.IsActive);
+
+                        if (statusResponse.IsSuccessStatusCode == false)
+                        {
+                            message = "Brugeroplysningerne er gemt, men kontostatus kunne ikke opdateres.";
+                            await GetUsers();
+                            return;
+                        }
+
+                        originalStatus = newAccount.IsActive;
+                    }
+
+                    message = "Brugeren er opdateret.";
+                }
+                else
+                {
+                    message = "Brugeren er oprettet.";
+                }
+
                 newAccount.Password = "";
                 showCreateForm = false;
-                message = "Brugeren er oprettet.";
+                isEditing = false;
 
                 await GetUsers();
             }
@@ -325,11 +449,7 @@ else
         }
         catch
         {
-            message = "Der opstod en fejl ved oprettelsen.";
-        }
-        finally
-        {
-            isSaving = false;
+            message = "Der opstod en fejl ved gemning. Nogle ændringer kan være gemt.";
         }
     }
 }

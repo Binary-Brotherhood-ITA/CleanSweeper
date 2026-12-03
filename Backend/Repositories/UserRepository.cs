@@ -1,4 +1,5 @@
-﻿using MongoDB.Driver;
+﻿
+using MongoDB.Driver;
 using Core;
 
 namespace Backend.Repositories
@@ -38,16 +39,13 @@ namespace Backend.Repositories
                     .SortByDescending(u => u.Id)
                     .FirstOrDefault();
 
-                // Starter med ID 1
                 int nextId = 1;
 
-                // Beregner det næste ID
                 if (highestUser != null)
                 {
                     nextId = highestUser.Id + 1;
                 }
 
-                // Tildeler den nye bruger et ID
                 user.Id = nextId;
 
                 // Gemmer brugeren i databasen
@@ -59,6 +57,59 @@ namespace Backend.Repositories
             {
                 Console.WriteLine("MongoDB fejl: " + ex.Message);
                 return null;
+            }
+        }
+
+        // Opdaterer en eksisterende medarbejder
+        public bool UpdateUser(User user)
+        {
+            try
+            {
+                UpdateResult result = _users.UpdateOne(
+                    u => u.Id == user.Id,
+                    Builders<User>.Update
+                        .Set(u => u.FirstName, user.FirstName)
+                        .Set(u => u.LastName, user.LastName)
+                        .Set(u => u.Email, user.Email)
+                        .Set(u => u.Phone, user.Phone));
+
+                if (result.MatchedCount > 0)
+                {
+                    return true;
+                }
+                else
+                {
+                    return false;
+                }
+            }
+            catch (MongoException ex)
+            {
+                Console.WriteLine("MongoDB fejl: " + ex.Message);
+                return false;
+            }
+        }
+
+        // Sletter en medarbejder ud fra ID
+        public bool DeleteUser(int userID)
+        {
+            try
+            {
+                DeleteResult result = _users.DeleteOne(
+                    u => u.Id == userID);
+
+                if (result.DeletedCount > 0)
+                {
+                    return true;
+                }
+                else
+                {
+                    return false;
+                }
+            }
+            catch (MongoException ex)
+            {
+                Console.WriteLine("MongoDB fejl: " + ex.Message);
+                return false;
             }
         }
     }

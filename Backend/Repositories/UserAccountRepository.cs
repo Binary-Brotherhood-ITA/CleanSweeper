@@ -1,4 +1,5 @@
-﻿using MongoDB.Driver;
+﻿
+using MongoDB.Driver;
 using Core;
 
 namespace Backend.Repositories
@@ -7,48 +8,59 @@ namespace Backend.Repositories
     {
         private readonly IMongoCollection<UserAccount> _useraccounts;
 
-        // Constructor modtager databasen gennem dependency injection
-        // og henter collectionen UserAccounts.
+        // Constructor
         public UserAccountRepository(IMongoDatabase database)
         {
             _useraccounts = database.GetCollection<UserAccount>("UserAccounts");
         }
 
-        /* Søger efter en bruger med det angivne username && password.
-         * Hvis der findes en bruger er resultatet af .Find().FirstOrDefault ikke null og der returneres et UserAccount objekt
-         * Ellers returneres null
-         */
+        // Kontrollerer loginoplysninger og kontostatus
         public UserAccount? UserLogin(string username, string password)
         {
             UserAccount? userFound = _useraccounts
-                .Find(useraccount => useraccount.Username == username && useraccount.Password == password)
+                .Find(useraccount => useraccount.Username == username &&
+                    useraccount.Password == password)
                 .FirstOrDefault();
+
+            if (userFound == null)
+            {
+                return null;
+            }
+
+            // Afviser deaktiverede brugerkonti
+            if (userFound.IsActive == false)
+            {
+                return null;
+            }
+
             return userFound;
         }
 
-        // Henter alle brugerkonti fra databasen
+        // Henter alle brugerkonti
         public List<UserAccount> GetAllUserAccounts()
         {
             return _useraccounts.Find(useraccount => true).ToList();
         }
 
-        // Finder en brugerkonto ud fra medarbejderens ID
+        // Finder brugerkonto ud fra medarbejderens ID
         public UserAccount? GetUserAccountByUserID(int userID)
         {
-            return _useraccounts.Find(useraccount => useraccount.UserID == userID).FirstOrDefault();
+            return _useraccounts.Find(
+                useraccount => useraccount.UserID == userID).FirstOrDefault();
         }
-        // Finder en brugerkonto ud fra brugernavn
+
+        // Finder brugerkonto ud fra brugernavn
         public UserAccount? GetUserAccountByUsername(string username)
         {
             return _useraccounts.Find(
                 useraccount => useraccount.Username == username).FirstOrDefault();
         }
+
         // Opretter en ny brugerkonto
         public UserAccount? CreateUserAccount(UserAccount account)
         {
             try
             {
-                // Kontrollerer om brugernavnet allerede findes
                 UserAccount? existingAccount =
                     GetUserAccountByUsername(account.Username);
 
@@ -61,7 +73,6 @@ namespace Backend.Repositories
                 UserAccount? highestAccount = _useraccounts.Find(a => true)
                     .SortByDescending(a => a.Id).FirstOrDefault();
 
-                // Starter med ID 1
                 int nextId = 1;
 
                 if (highestAccount != null)
@@ -69,10 +80,9 @@ namespace Backend.Repositories
                     nextId = highestAccount.Id + 1;
                 }
 
-                // Tildeler brugerkontoen et ID
                 account.Id = nextId;
+                account.IsActive = true;
 
-                // Gemmer brugerkontoen i databasen
                 _useraccounts.InsertOne(account);
 
                 return account;
@@ -81,6 +91,66 @@ namespace Backend.Repositories
             {
                 Console.WriteLine("MongoDB fejl: " + ex.Message);
                 return null;
+            }
+        }
+
+        // Opdaterer en eksisterende brugerkonto
+        // Opdaterer en eksisterende brugerkonto
+        public bool UpdateUserAccount(UserAccount account)
+        {
+            try
+            {
+                UpdateResult result = _useraccounts.UpdateOne(
+                    a => a.UserID == account.UserID,
+                    Builders<UserAccount>.Update
+                        .Set(a => a.Username, account.Username)
+                        .Set(a => a.Role, account.Role)
+                        .Set(a => a.IsActive, account.IsActive));
+
+                if (result.MatchedCount == 0)
+                {
+                    return false;
+                }
+
+                // Ændrer adgangskoden, hvis en ny er indtastet
+                if (!string.IsNullOrWhiteSpace(account.Password))
+                {
+                    _useraccounts.UpdateOne(
+                        a => a.UserID == account.UserID,
+                        Builders<UserAccount>.Update
+                            .Set(a => a.Password, account.Password));
+                }
+
+                return true;
+            }
+            catch (MongoException ex)
+            {
+                Console.WriteLine("MongoDB fejl: " + ex.Message);
+                return false;
+            }
+        }
+        
+        // Sletter en brugerkonto ud fra medarbejderens ID
+        public bool DeleteUserAccount(int userID)
+        {
+            try
+            {
+                DeleteResult result = _useraccounts.DeleteOne(
+                    a => a.UserID == userID);
+
+                if (result.DeletedCount > 0)
+                {
+                    return true;
+                }
+                else
+                {
+                    return false;
+                }
+            }
+            catch (MongoException ex)
+            {
+                Console.WriteLine("MongoDB fejl: " + ex.Message);
+                return false;
             }
         }
     }

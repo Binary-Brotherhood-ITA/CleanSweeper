@@ -1,3 +1,4 @@
+
 using Microsoft.AspNetCore.Mvc;
 using Backend.Repositories;
 using Core;
@@ -11,11 +12,7 @@ namespace Backend.Controllers
         private readonly UserRepository ur;
         private readonly UserAccountRepository uar;
 
-        /* Constructor:
-         * 1. Modtager repositories gennem Dependency Injection.
-         * 2. Gemmer UserRepository i ur.
-         * 3. Gemmer UserAccountRepository i uar.
-         */
+        // Constructor
         public UserController(UserRepository userRepository,
             UserAccountRepository userAccountRepository)
         {
@@ -50,33 +47,12 @@ namespace Backend.Controllers
                     response.Username = account.Username;
                     response.FirstName = user.FirstName;
                     response.Role = account.Role;
-
+                    response.IsActive = account.IsActive;
                     responses.Add(response);
                 }
             }
 
             return Ok(responses);
-        }
-
-        /* GetUserNameByID() (US-32):
-         * 1. Finder brugeren ud fra brugerens ID.
-         * 2. Kontrollerer, om brugeren eksisterer.
-         * 3. Returnerer brugerens fulde navn.
-         */
-        [HttpGet("{id}/name")]
-        public IActionResult GetUserNameByID(int id)
-        {
-            // Finder brugeren gennem UserRepository
-            User? user = ur.GetUserByID(id);
-
-            // Returnerer HTTP 404, hvis brugeren ikke eksisterer
-            if (user == null)
-            {
-                return NotFound("Brugeren blev ikke fundet.");
-            }
-
-            // Returnerer brugerens fulde navn som JSON
-            return new JsonResult(user.FirstName + " " + user.LastName);
         }
 
         // Opretter en medarbejder og tilhørende brugerkonto
@@ -86,19 +62,16 @@ namespace Backend.Controllers
             User user = request.User;
             UserAccount account = request.Account;
 
-            // Kontrollerer brugernavn
             if (string.IsNullOrWhiteSpace(account.Username))
             {
                 return BadRequest("Brugernavn skal udfyldes.");
             }
 
-            // Kontrollerer adgangskode
             if (string.IsNullOrWhiteSpace(account.Password))
             {
                 return BadRequest("Adgangskode skal udfyldes.");
             }
 
-            // Kontrollerer om rollen er gyldig
             if (account.Role != "Manager")
             {
                 if (account.Role != "Assistant")
@@ -107,7 +80,6 @@ namespace Backend.Controllers
                 }
             }
 
-            // Kontrollerer om brugernavnet er optaget
             UserAccount? existingAccount =
                 uar.GetUserAccountByUsername(account.Username);
 
@@ -116,7 +88,6 @@ namespace Backend.Controllers
                 return Conflict("Brugernavnet er allerede optaget.");
             }
 
-            // Opretter medarbejderen
             User? createdUser = ur.CreateUser(user);
 
             if (createdUser == null)
@@ -124,10 +95,8 @@ namespace Backend.Controllers
                 return StatusCode(500, "Medarbejderen kunne ikke oprettes.");
             }
 
-            // Forbinder brugerkontoen med medarbejderen
             account.UserID = createdUser.Id;
 
-            // Opretter brugerkontoen
             UserAccount? createdAccount =
                 uar.CreateUserAccount(account);
 
@@ -138,12 +107,95 @@ namespace Backend.Controllers
 
             return Ok("Brugeren er oprettet.");
         }
-    }
 
-    // Samler oplysningerne fra frontend
-    public class CreateUserRequest
-    {
-        public User User { get; set; } = new User();
-        public UserAccount Account { get; set; } = new UserAccount();
+        // Opdaterer en medarbejder og tilhørende brugerkonto
+        [HttpPut("{id}")]
+        public IActionResult UpdateUser(int id, CreateUserRequest request)
+        {
+            User user = request.User;
+            UserAccount account = request.Account;
+
+            user.Id = id;
+            account.UserID = id;
+
+            User? existingUser = ur.GetUserByID(id);
+
+            if (existingUser == null)
+            {
+                return NotFound("Medarbejderen findes ikke.");
+            }
+
+            UserAccount? existingAccount =
+                uar.GetUserAccountByUserID(id);
+
+            if (existingAccount == null)
+            {
+                return NotFound("Brugerkontoen findes ikke.");
+            }
+
+            if (existingAccount.Role == "Admin")
+            {
+                return BadRequest("En Admin-konto kan ikke redigeres her.");
+            }
+
+            if (string.IsNullOrWhiteSpace(user.FirstName))
+            {
+                return BadRequest("Fornavn skal udfyldes.");
+            }
+
+            if (string.IsNullOrWhiteSpace(user.LastName))
+            {
+                return BadRequest("Efternavn skal udfyldes.");
+            }
+
+            if (string.IsNullOrWhiteSpace(account.Username))
+            {
+                return BadRequest("Brugernavn skal udfyldes.");
+            }
+
+            if (account.Role != "Manager")
+            {
+                if (account.Role != "Assistant")
+                {
+                    return BadRequest("Ugyldig rolle.");
+                }
+            }
+
+            UserAccount? existingUsername =
+                uar.GetUserAccountByUsername(account.Username);
+
+            if (existingUsername != null)
+            {
+                if (existingUsername.UserID != id)
+                {
+                    return Conflict("Brugernavnet er allerede optaget.");
+                }
+            }
+
+            bool userUpdated = ur.UpdateUser(user);
+
+            if (userUpdated == false)
+            {
+                return StatusCode(500, "Medarbejderen kunne ikke opdateres.");
+            }
+
+            bool accountUpdated = uar.UpdateUserAccount(account);
+
+            if (accountUpdated == false)
+            {
+                return StatusCode(500, "Medarbejderen blev opdateret, men brugerkontoen fejlede.");
+            }
+
+            return Ok("Brugeren er opdateret.");
+        }
+
+
+
+        // Samler oplysningerne fra frontend
+        public class CreateUserRequest
+        {
+            public User User { get; set; } = new User();
+            public UserAccount Account { get; set; } = new UserAccount();
+        }
     }
 }

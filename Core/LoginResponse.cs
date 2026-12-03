@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace Core
+﻿namespace Core
 {
     public class LoginResponse
     {
@@ -10,5 +6,8 @@ namespace Core
         public string Username { get; set; }
         public string FirstName { get; set; }
         public string Role { get; set; }
+
+        // Brugerkontoens status
+        public bool IsActive { get; set; } = true;
     }
 }
