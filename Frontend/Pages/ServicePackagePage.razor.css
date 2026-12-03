@@ -1,0 +1,130 @@
+.service-package-page {
+    padding: 20px 10px;
+    color: #193d46;
+    font-family: Arial, sans-serif;
+    max-width: 1200px;
+}
+
+/* Overskrifter og tekst */
+
+h1 {
+    font-size: 30px;
+    font-weight: 700;
+}
+
+h2 {
+    font-size: 15px;
+    color: #54737a;
+    margin: 20px 0 10px;
+}
+
+.subtitle, label {
+    font-size: 14px;
+    color: #54737a;
+}
+
+label {
+    font-weight: 600;
+}
+
+/* Formularens layout */
+
+.create-form {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.dropdown-form {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+/* Blazor-inputkomponenter og knapper */
+
+.service-package-page ::deep input,
+.service-package-page ::deep select,
+button {
+    background: #edf3f1;
+    color: #193d46;
+    border: none;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 14px;
+}
+
+.service-package-page ::deep input,
+.service-package-page ::deep select {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* Knapper */
+
+button {
+    color: #17675f;
+    background: #e6efec;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+    button:hover:not(:disabled) {
+        background: #c9e8df;
+    }
+
+    button:disabled,
+    .service-package-page ::deep select:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+/* Rengøringsopgaver */
+
+.item-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+}
+
+.selected-tasks {
+    margin-top: 20px;
+}
+
+.item-row {
+    background: #edf3f1;
+    padding: 12px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+}
+
+/* Gem-knap */
+
+.save-button {
+    margin-top: 15px;
+    min-width: 150px;
+}
+
+/* Valideringsbeskeder */
+
+.service-package-page ::deep .validation-message,
+.service-package-page ::deep .validation-errors {
+    color: #b42318;
+    font-size: 13px;
+}
+
+.service-package-page ::deep input.invalid,
+.service-package-page ::deep select.invalid {
+    outline: 1px solid #b42318;
+}
+
+/* Mobiltelefoner */
+
+@media (max-width: 768px) {
+    .create-form {
+        flex-wrap: wrap;
+    }
+}
