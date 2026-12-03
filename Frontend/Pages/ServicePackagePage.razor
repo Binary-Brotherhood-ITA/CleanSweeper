@@ -22,8 +22,12 @@
 				<ValidationMessage For="@(() => newPackage.Name)" />
 	
 				<!-- Dropdown med tilgængelige rengøringsopgaver og tilføj-knap -->
-				<div class="create-form">
+				<div class="create-form dropdown-section">
 					<label>Tilføj rengøringsopgaver</label>
+					@if(!String.IsNullOrEmpty(errorMsgCleaningTask))
+					{
+						<p class="error-message">@errorMsgCleaningTask</p>
+					}
 					<div class="dropdown-form">
 					    <InputSelect @bind-Value="selectedCleaningTaskId">
 					        <option value="">Vælg rengøringsopgave</option>
@@ -32,7 +36,6 @@
 					            <option value="@task.Id">@task.Name</option>
 					        }
 					    </InputSelect>
-					
 					    <button type="button" @onclick="AddCleaningTask">
 					        Tilføj
 					    </button>
@@ -63,28 +66,117 @@
                         Gem pakke
                     </button>
                 </div>
-
+				@if(!String.IsNullOrEmpty(createStatusMsg))
+				{
+					<p class="create-status-message">@createStatusMsg</p>
+				}
 			</EditForm>
 		</section>
+	}
+	else
+	{
+		@errorMsgContent
 	}
 </div>
 
 
 @code {
 	// Tjekker om bruger har rettighed til indholdet
-	private bool isAuthorized = true;
+	private bool isAuthorized = false;
+
 	// Den nye servicepakke, som bruger er i gang med at oprette
 	private ServicePackage newPackage = new();
-	// Liste med alle rengøringsopgaver fra DB
+
+	// Alle rengøringsopgaver fra backend
 	private List<CleaningTask> allCleaningTasks = new();
-	// Holder styr på den valgte rengøringsopgave
+
+	// Alle servicepakker fra backend
+	private List<ServicePackage> allServicePackages = new();
+
+	// Holder styr på den valgte rengøringsopgave under oprettelse af servicepakke
 	private int? selectedCleaningTaskId = null;
 
+	// Fortælle brugeren hvorfor indhold ikke vises
+	private string errorMsgContent = "";
+
+	// string til at vise fejlbeskeder, ved fx mgl. indlæsning af rengøringsopgaver
+	private string errorMsgCleaningTask = "";
+
+	// string til at vise fejlbeskeder, ved fx mgl. indlæsning af servicepakker
+	private string errorMsgServicePackages = "";
+
+	// string til at vise besked efter oprettelse
+	private string createStatusMsg = "";
+
+	// Kontrollerer brugerens adgang og henter rengøringsopgaver
 	protected override async Task OnInitializedAsync()
 	{
-		// Hent bruger
-		// Hent alle CleaningTasks
-		// Hent alle ServicePackages
+		if (await login.IsLoggedIn() == false)
+		{
+			errorMsgContent = "Det ser ud til, at du ikke er logget ind";
+			return;
+		}
+
+		if (await login.GetUserRole() == "Manager")
+		{
+			isAuthorized = true;
+			errorMsgContent = "";
+			await GetCleaningTasks();
+			await GetServicePackages();
+		}
+		else
+		{
+			errorMsgContent = "Du har ikke adgang til denne side.";
+		}
+	}
+
+	// Henter rengøringsopgaver fra databasen
+	private async Task GetCleaningTasks()
+	{
+		try
+		{
+			List<CleaningTask>? tasks = await Http.GetFromJsonAsync<List<CleaningTask>>("api/cleaningtask");
+			if(tasks != null)
+			{
+				allCleaningTasks = tasks;
+				if(allCleaningTasks.Count == 0)
+				{
+					errorMsgCleaningTask = "Der blev ikke fundet nogen rengøringsopgaver.";
+				}
+			}
+			else
+			{
+				errorMsgCleaningTask = "API'et returnerede ingen data.";
+			}
+		}
+		catch (Exception ex)
+		{
+			errorMsgCleaningTask = $"Kunne ikke hente rengøringsopgaver: {ex.Message}";
+		}
+	}
+
+	private async Task GetServicePackages()
+	{
+		try
+		{
+			List<ServicePackage>? packages = await Http.GetFromJsonAsync<List<ServicePackage>>("api/servicepackage");
+			if(packages != null)
+			{
+				allServicePackages = packages;
+				if(allServicePackages.Count == 0)
+				{
+					errorMsgServicePackages = "Der blev ikke fundet nogen servicepakker.";
+				}
+			}
+			else
+			{
+				errorMsgServicePackages = "API'et returnerede ingen data.";
+			}
+		}
+		catch (Exception ex)
+		{
+			errorMsgServicePackages = $"Kunne ikke hente servicepakker: {ex.Message}";
+		}
 	}
 
 	// Tilføj ny rengøringsopgave til den nye servicepakke
@@ -94,16 +186,13 @@
 		{
 			return;
 		}
-
-		// finder et CleaningTask.Id blandt allCleaningTasks som matcher det, brugeren har valgt. Tilføjer task til den nye Servicepakke og fjerner det fra allCleaningTasks
-		foreach (CleaningTask task in allCleaningTasks)
+		// Finder det første match(eller null) blandt allCleaningTasks, hvor .Id matcher selectedCleaningTaskId fra dropdown selection.
+		CleaningTask? selectedTask = allCleaningTasks.FirstOrDefault(task => task.Id == selectedCleaningTaskId);
+		// Tilføjer task til den nye Servicepakke og fjerner det fra allCleaningTasks
+		if (selectedTask != null)
 		{
-			if (task.Id == selectedCleaningTaskId)
-			{
-				newPackage.CleaningTasks.Add(task);
-				allCleaningTasks.Remove(task);
-				break;
-			}
+		    newPackage.CleaningTasks.Add(selectedTask);
+		    allCleaningTasks.Remove(selectedTask);
 		}
 		// nulstiller brugers valg
 		selectedCleaningTaskId = null;
@@ -116,9 +205,36 @@
 		allCleaningTasks.Add(task);
 	}
 
+	// Opretter ny Servicepakke 
 	private async Task CreateServicePackage()
 	{
-		// Kald Controller via API Http Post
+		createStatusMsg = "";
+		try
+        {
+            newPackage.Name = newPackage.Name.Trim();
+
+            HttpResponseMessage response = await Http.PostAsJsonAsync("api/servicepackage", newPackage);
+
+            if (response.IsSuccessStatusCode)
+            {
+                createStatusMsg = $"Servicepakken '{newPackage.Name}' er oprettet.";
+
+                // Nulstiller formularen
+                newPackage = new ServicePackage();
+				// Nulstiller evt. valgt rengøringsopgave i dropdown felt
+				selectedCleaningTaskId = null;
+				// Henter alle servicepakker igen
+                await GetServicePackages();
+            }
+            else
+            {
+                createStatusMsg = "Servicepakken kunne ikke oprettes.";
+            }
+        }
+        catch
+        {
+            createStatusMsg = "Kunne ikke oprette forbindelse til serveren.";
+        }
 	}
 
 }
