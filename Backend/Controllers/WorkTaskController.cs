@@ -22,8 +22,20 @@ namespace Backend.Controllers
             wtr = workTaskRepository;
             ctr = cleaningTaskRepository;
         }
+        
+        /* GetAllWorkTasks():
+         * 1. Kalder repository for at hente alle arbejdsopgaver.
+         * 2. Gemmer arbejdsopgaverne i en liste.
+         * 3. Returnerer listen med HTTP 200 OK.
+         */
+        [HttpGet]
+        public IActionResult GetAllWorkTasks()
+        {
+            List<WorkTask> workTasks = wtr.GetAllWorkTasks();
 
-
+            return Ok(workTasks);
+        }
+        
         // Henter afsluttede arbejdsopgaver (US-31)
         [HttpGet("completed")]
         public IActionResult GetCompletedWorkTasks()

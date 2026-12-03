@@ -1,7 +1,512 @@
 ﻿@page "/workcalendar"
+@using Core
+@using System.Net.Http.Json
+@inject HttpClient Http
+@inject LoginService login
+@using System.Globalization
 
-<PageTitle>Work Calendar</PageTitle>
+<PageTitle>Arbejdskalender</PageTitle>
 
-<h1>Arbejdskalender</h1>
+<div class="calendar-page">
 
-// CALENDAR UNDER CONSTRUCTION //
+    <h1>Arbejdskalender</h1>
+
+    @if (isLoading)
+    {
+        <p>Indlæser arbejdsopgaver...</p>
+    }
+    else if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <p>@errorMessage</p>
+    }
+    else if (!isAuthorized)
+    {
+        <p>Du har ikke adgang til kalenderen.</p>
+    }
+    else
+    {
+        @if (userRole == "Manager")
+        {
+            <h2>Assistenternes kalender</h2>
+
+            <label>Vælg assistent:</label>
+
+            <select @bind="selectedAssistantID">
+                <option value="">Vælg en assistent</option>
+
+                @foreach (LoginResponse assistant in assistants)
+                {
+                    <option value="@assistant.UserID">
+                        @assistant.FirstName
+                    </option>
+                }
+            </select>
+        }
+        else if (userRole == "Assistant")
+        {
+            <h2>Mine arbejdsopgaver</h2>
+        }
+
+        @if (userRole == "Assistant" ||
+             (userRole == "Manager" && selectedAssistantID != null))
+        {
+            // Gemmer den ugentlige arbejdstid
+            int weeklyWorkTime = GetWeeklyWorkTime();
+
+            // Gemmer arbejdsopgaverne for den valgte periode
+            List<WorkTask> displayedWorkTasks = GetDisplayedWorkTasks();
+
+            <label>Vælg dato:</label>
+
+            <input type="date" @bind="selectedDate"/>
+
+            <div class="week-navigation">
+                <button type="button" @onclick="PreviousWeek">
+                    Forrige uge
+                </button>
+
+                <button type="button" @onclick="CurrentWeek">
+                    I dag
+                </button>
+
+                <button type="button" @onclick="NextWeek">
+                    Næste uge
+                </button>
+            </div>
+
+            <p class="week-period">
+                Uge @ISOWeek.GetWeekOfYear(GetStartOfWeek()) ·
+                @GetStartOfWeek().ToString("dd/MM/yyyy") -
+                @GetStartOfWeek().AddDays(6).ToString("dd/MM/yyyy")
+            </p>
+
+            <div class="week-days">
+                @foreach (DateTime day in GetWeekDays())
+                {
+                    <button type="button"
+                            class="@(day.Date == selectedDate.Date ? "week-day selected-day" : "week-day")"
+                            @onclick="() => selectedDate = day">
+
+                        @day.ToString("ddd dd/MM")
+
+                    </button>
+                }
+            </div>
+
+            <div class="calendar-statistics">
+
+                <div class="stat-card">
+                    <h3>@GetWeeklyWorkTasks().Count</h3>
+                    <p>Arbejdsopgaver i denne uge</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>
+                        @(weeklyWorkTime / 60) t.
+                        @(weeklyWorkTime % 60) min.
+                    </h3>
+                    <p>Estimeret ugentlig arbejdstid</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>@GetDailyWorkTasks().Count</h3>
+                    <p>Arbejdsopgaver på valgt dato</p>
+                </div>
+
+            </div>
+            
+            <div class="calendar-view">
+                <button type="button"
+                        class="@(!showWholeWeek ? "active-view" : "")"
+                        @onclick="() => showWholeWeek = false">
+                    Dagsvisning
+                </button>
+
+                <button type="button"
+                        class="@(showWholeWeek ? "active-view" : "")"
+                        @onclick="() => showWholeWeek = true">
+                    Ugevisning
+                </button>
+            </div>
+
+            @if (displayedWorkTasks.Count == 0)
+            {
+                <p>Ingen arbejdsopgaver i den valgte periode.</p>
+            }
+            else
+            {
+                <div class="calendar-table-container">
+                    <table class="calendar-table">
+                        <thead>
+                        <tr>
+                            <th>Dato</th>
+                            <th>Adresse</th>
+                            <th>Starttidspunkt</th>
+                            <th>Estimeret sluttidspunkt</th>
+                            <th>Estimeret arbejdstid</th>
+                            <th>Status</th>
+                        </tr>
+                        </thead>
+
+                        <tbody>
+                        @foreach (WorkTask workTask in displayedWorkTasks)
+                        {
+                            <tr>
+                                <td>
+                                    @workTask.PlannedStartTime?.ToLocalTime().ToString("ddd dd/MM")
+                                </td>
+                                
+                                <td>@workTask.Address</td>
+
+                                <td>
+                                    @workTask.PlannedStartTime?.ToLocalTime().ToString("HH:mm")
+                                </td>
+
+                                <td>@GetEstimatedEndTime(workTask)</td>
+
+                                <td>@workTask.EstWorkTime min.</td>
+
+                                <td>
+                                    <span class="task-status @GetStatusClass(workTask.Status)">
+                                        @GetStatusText(workTask.Status)
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        }
+        else if (userRole == "Manager")
+        {
+            <p>Vælg en assistent for at se vedkommendes kalender.</p>
+        }
+    }
+
+</div>
+
+@code {
+
+    // Gemmer alle arbejdsopgaver fra databasen
+    private List<WorkTask> workTasks = new List<WorkTask>();
+
+    // Gemmer den indloggede brugers ID og rolle
+    private int userID;
+    private string? userRole;
+
+    // Gemmer den valgte dato
+    private DateTime selectedDate = DateTime.Today;
+    
+    // Angiver om kalenderen viser hele ugen eller den valgte dato
+    private bool showWholeWeek = false;
+
+    // Angiver om brugeren har adgang til kalenderen
+    private bool isAuthorized = false;
+
+    // Angiver om siden stadig indlæser data
+    private bool isLoading = true;
+
+    // Gemmer eventuelle fejlbeskeder
+    private string errorMessage = "";
+
+    // Gemmer alle assistenter, som manageren kan vælge imellem
+    private List<LoginResponse> assistants = new List<LoginResponse>();
+
+    // Gemmer ID på den assistent, som manageren har valgt
+    private int? selectedAssistantID;
+
+    /* OnInitializedAsync():
+     * 1. Kontrollerer, om brugeren er logget ind.
+     * 2. Henter brugerens ID og rolle.
+     * 3. Kontrollerer, om brugeren har adgang til kalenderen.
+     * 4. Håndterer eventuelle fejl.
+     * 5. Afslutter indlæsningen.
+     */
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            // Kontrollerer, om brugeren er logget ind
+            if (await login.IsLoggedIn() == false)
+            {
+                return;
+            }
+
+            // Henter brugerens ID og rolle
+            userID = await login.GetUserId();
+            userRole = await login.GetUserRole();
+
+            if (userRole == "Manager" || userRole == "Assistant")
+            {
+                isAuthorized = true;
+
+                // Henter alle arbejdsopgaver
+                await GetWorkTasks();
+
+                // Henter kun assistentlisten, hvis brugeren er Manager
+                if (userRole == "Manager")
+                {
+                    await GetAssistants();
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = "Kunne ikke indlæse kalenderen.";
+
+            Console.WriteLine(ex.Message);
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    /* GetWorkTasks():
+     * 1. Sender en GET-request til Backend.
+     * 2. Modtager alle arbejdsopgaver som JSON.
+     * 3. Gemmer arbejdsopgaverne i listen workTasks.
+     */
+    private async Task GetWorkTasks()
+    {
+        workTasks = await Http.GetFromJsonAsync<List<WorkTask>>(
+            "api/worktask") ?? new List<WorkTask>();
+    }
+
+    /* GetAssistantWorkTasks():
+     * 1. Finder ID på den assistent, hvis kalender skal vises.
+     * 2. Bruger eget ID, hvis brugeren er Assistant.
+     * 3. Bruger den valgte assistents ID, hvis brugeren er Manager.
+     * 4. Returnerer assistentens arbejdsopgaver.
+     */
+    private List<WorkTask> GetAssistantWorkTasks()
+    {
+        int? assistantID = null;
+
+        if (userRole == "Assistant")
+        {
+            assistantID = userID;
+        }
+        else if (userRole == "Manager")
+        {
+            assistantID = selectedAssistantID;
+        }
+
+        // Returnerer en tom liste, hvis ingen assistent er valgt
+        if (assistantID == null)
+        {
+            return new List<WorkTask>();
+        }
+
+        return workTasks.Where(workTask =>
+            workTask.AssignedToUserID == assistantID
+        ).ToList();
+    }
+    
+    /* GetDailyWorkTasks():
+     * 1. Henter assistentens egne arbejdsopgaver.
+     * 2. Filtrerer efter den valgte dato.
+     * 3. Returnerer arbejdsopgaverne for den pågældende dag.
+     */
+    private List<WorkTask> GetDailyWorkTasks()
+    {
+        return GetAssistantWorkTasks().Where(workTask =>
+            workTask.PlannedStartTime?.ToLocalTime().Date == selectedDate.Date
+        ).ToList();
+    }
+
+    /* GetStartOfWeek():
+     * 1. Finder ugedagen for den valgte dato.
+     * 2. Beregner antallet af dage tilbage til mandag.
+     * 3. Returnerer datoen for ugens mandag.
+     */
+    private DateTime GetStartOfWeek()
+    {
+        int daysSinceMonday = ((int)selectedDate.DayOfWeek + 6) % 7;
+
+        return selectedDate.Date.AddDays(-daysSinceMonday);
+    }
+
+    /* GetWeekDays():
+     * 1. Finder ugens mandag.
+     * 2. Opretter en liste med datoer.
+     * 3. Tilføjer alle syv dage i ugen.
+     * 4. Returnerer listen.
+     */
+    private List<DateTime> GetWeekDays()
+    {
+        DateTime startOfWeek = GetStartOfWeek();
+
+        List<DateTime> weekDays = new List<DateTime>();
+
+        for (int i = 0; i < 7; i++)
+        {
+            weekDays.Add(startOfWeek.AddDays(i));
+        }
+
+        return weekDays;
+    }
+
+    /* PreviousWeek():
+     * Flytter den valgte dato syv dage tilbage.
+     */
+    private void PreviousWeek()
+    {
+        selectedDate = selectedDate.AddDays(-7);
+    }
+
+    /* NextWeek():
+    * Flytter den valgte dato syv dage frem.
+    */
+    private void NextWeek()
+    {
+        selectedDate = selectedDate.AddDays(7);
+    }
+
+    /* CurrentWeek():
+    * Nulstiller den valgte dato til dags dato.
+    */
+    private void CurrentWeek()
+    {
+        selectedDate = DateTime.Today;
+    }
+
+    /* GetWeeklyWorkTasks():
+     * 1. Finder ugens startdato og næste uges startdato.
+     * 2. Henter assistentens egne arbejdsopgaver.
+     * 3. Filtrerer arbejdsopgaverne efter den viste uge.
+     */
+    private List<WorkTask> GetWeeklyWorkTasks()
+    {
+        DateTime startOfWeek = GetStartOfWeek();
+        DateTime endOfWeek = startOfWeek.AddDays(7);
+
+        return GetAssistantWorkTasks().Where(workTask =>
+            workTask.PlannedStartTime != null &&
+            workTask.PlannedStartTime.Value.ToLocalTime() >= startOfWeek &&
+            workTask.PlannedStartTime.Value.ToLocalTime() < endOfWeek
+        ).ToList();
+    }
+
+    /* GetWeeklyWorkTime():
+     * 1. Henter alle arbejdsopgaver i den viste uge.
+     * 2. Summerer den estimerede arbejdstid i minutter.
+     * 3. Returnerer den samlede arbejdstid.
+     */
+    private int GetWeeklyWorkTime()
+    {
+        return GetWeeklyWorkTasks().Sum(workTask =>
+            workTask.EstWorkTime ?? 0
+        );
+    }
+
+    /* GetAssistants():
+     * 1. Henter alle brugerkonti gennem API'et.
+     * 2. Filtrerer efter rollen Assistant.
+     * 3. Gemmer de matchende assistenter i listen.
+     */
+    private async Task GetAssistants()
+    {
+        List<LoginResponse> accounts =
+            await Http.GetFromJsonAsync<List<LoginResponse>>(
+                "api/user/accounts") ?? new List<LoginResponse>();
+
+        assistants = accounts.Where(account =>
+            account.Role == "Assistant" &&
+            account.IsActive == true
+        ).ToList();
+    }
+
+    /* GetStatusText():
+ * Oversætter arbejdsopgavens status til dansk.
+ * Ændrer ikke den oprindelige værdi i databasen.
+ */
+    private string GetStatusText(string status)
+    {
+        switch (status)
+        {
+            case "Unassigned":
+                return "Ikke tildelt";
+
+            case "Assigned":
+                return "Planlagt";
+
+            case "InProgress":
+                return "Igangværende";
+
+            case "Completed":
+                return "Afsluttet";
+
+            case "Cancelled":
+                return "Annulleret";
+
+            default:
+                return status;
+        }
+    }
+
+/* GetStatusClass():
+ * Returnerer den CSS-klasse, der passer
+ * til arbejdsopgavens status.
+ */
+    private string GetStatusClass(string status)
+    {
+        switch (status)
+        {
+            case "Assigned":
+                return "status-assigned";
+
+            case "InProgress":
+                return "status-inprogress";
+
+            case "Completed":
+                return "status-completed";
+
+            case "Cancelled":
+                return "status-cancelled";
+
+            default:
+                return "status-unassigned";
+        }
+    }
+    
+    /* GetEstimatedEndTime():
+     * 1. Kontrollerer, om starttidspunkt og arbejdstid findes.
+     * 2. Lægger den estimerede arbejdstid til starttidspunktet.
+     * 3. Returnerer det estimerede sluttidspunkt.
+     */
+    private string GetEstimatedEndTime(WorkTask workTask)
+    {
+        if (workTask.PlannedStartTime == null ||
+            workTask.EstWorkTime == null)
+        {
+            return "Ikke angivet";
+        }
+
+        DateTime endTime = workTask.PlannedStartTime.Value
+            .AddMinutes(workTask.EstWorkTime.Value);
+
+        return endTime.ToLocalTime().ToString("HH:mm");
+    }
+    
+    /* GetDisplayedWorkTasks():
+     * 1. Kontrollerer, hvilken kalendervisning der er valgt.
+     * 2. Henter arbejdsopgaver for hele ugen eller den valgte dato.
+     * 3. Sorterer arbejdsopgaverne efter planlagt starttidspunkt.
+     */
+    private List<WorkTask> GetDisplayedWorkTasks()
+    {
+        if (showWholeWeek)
+        {
+            return GetWeeklyWorkTasks()
+                .OrderBy(workTask => workTask.PlannedStartTime)
+                .ToList();
+        }
+
+        return GetDailyWorkTasks()
+            .OrderBy(workTask => workTask.PlannedStartTime)
+            .ToList();
+    }
+
+}
