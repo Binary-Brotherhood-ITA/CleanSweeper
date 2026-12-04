@@ -1,4 +1,4 @@
-﻿@page "/worktask"
+﻿@page "/worktask/create"
 @using Frontend.Components.Shared
 
 @inject HttpClient Http
@@ -9,6 +9,10 @@
 @if (isAuthorized)
 {
     <div class="work-task-page">
+
+        <a class="back-link" href="/worktask">
+            ← Tilbage til arbejdsopgaver
+        </a>
 
         <h1>Opret arbejdsopgave</h1>
 
