@@ -116,5 +116,35 @@ namespace Backend.Repositories
 
             return false;
         }
+        // Tildeler en arbejdsopgave til en assistent
+        public bool AssignWorkTask(int workTaskId, int assistantId,
+            DateTime plannedStartTime)
+        {
+            try
+            {
+                UpdateResult result = _worktasks.UpdateOne(
+                    w => w.Id == workTaskId && w.Status == "Unassigned",
+                    Builders<WorkTask>.Update
+                        .Set(w => w.AssignedToUserID, assistantId)
+                        .Set(w => w.PlannedStartTime, plannedStartTime)
+                        .Set(w => w.Status, "Assigned"));
+
+                if (result.ModifiedCount > 0)
+                {
+                    return true;
+                }
+                else
+                {
+                    return false;
+                }
+            }
+            catch (MongoException ex)
+            {
+                Console.WriteLine("MongoDB fejl: " + ex.Message);
+                return false;
+            }
+        }
     }
+    
 }
+
