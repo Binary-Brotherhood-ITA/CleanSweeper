@@ -33,6 +33,20 @@ namespace Backend.Controllers
             return Ok(users);
         }
 
+        // Henter medarbejderens fulde navn
+        [HttpGet("{id}/name")]
+        public IActionResult GetUserNameByID(int id)
+        {
+            User? user = ur.GetUserByID(id);
+
+            if (user == null)
+            {
+                return NotFound("Brugeren blev ikke fundet.");
+            }
+
+            return new JsonResult(user.FirstName + " " + user.LastName);
+        }
+        
         // Henter alle brugerkonti uden adgangskoder
         [HttpGet("accounts")]
         public IActionResult GetAllUserAccounts()
