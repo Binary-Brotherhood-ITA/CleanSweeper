@@ -190,3 +190,18 @@
     font-weight: 500;
 }
 
+/* Sletteknap */
+.user-table .delete-button {
+    background-color: #f8dddd;
+    color: #b33a3a;
+    border: 1px solid #e8bcbc;
+    border-radius: 5px;
+    padding: 8px 12px;
+    margin-left: 5px;
+    cursor: pointer;
+}
+
+/* Farve ved mus over sletteknappen */
+.user-table .delete-button:hover {
+    background-color: #f0c5c5;
+}

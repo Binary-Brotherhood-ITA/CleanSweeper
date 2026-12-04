@@ -12,15 +12,18 @@ namespace Backend.Controllers
     {
         private readonly WorkTaskRepository wtr;
         private readonly CleaningTaskRepository ctr;
+        private readonly UserAccountRepository uar;
 
-
+        
         // Constructor
         public WorkTaskController(
             WorkTaskRepository workTaskRepository,
-            CleaningTaskRepository cleaningTaskRepository)
+            CleaningTaskRepository cleaningTaskRepository,
+            UserAccountRepository userAccountRepository)
         {
             wtr = workTaskRepository;
             ctr = cleaningTaskRepository;
+            uar = userAccountRepository;
         }
         
         /* GetAllWorkTasks():
@@ -116,6 +119,61 @@ namespace Backend.Controllers
                 return StatusCode(500);
             }
         }
+        // Tildeler en arbejdsopgave til en assistent
+        [HttpPut("{id}/assign")]
+        public IActionResult AssignWorkTask(int id, AssignWorkTaskRequest request)
+        {
+            WorkTask? workTask = wtr.GetWorkTaskByID(id);
+
+            if (workTask == null)
+            {
+                return NotFound("Arbejdsopgaven findes ikke.");
+            }
+
+            if (workTask.Status != "Unassigned")
+            {
+                return BadRequest("Arbejdsopgaven er allerede tildelt eller afsluttet.");
+            }
+
+            UserAccount? assistant =
+                uar.GetUserAccountByUserID(request.AssistantId);
+
+            if (assistant == null)
+            {
+                return BadRequest("Assistenten findes ikke.");
+            }
+
+            if (assistant.Role != "Assistant")
+            {
+                return BadRequest("Brugeren er ikke en assistent.");
+            }
+
+            if (assistant.IsActive == false)
+            {
+                return BadRequest("Assistentens konto er deaktiveret.");
+            }
+
+            DateTime plannedStartTime = request.PlannedStartTime!.Value;
+
+            if (plannedStartTime.ToUniversalTime() < DateTime.UtcNow)
+            {
+                return BadRequest("Starttidspunktet må ikke ligge i fortiden.");
+            }
+
+            bool assigned = wtr.AssignWorkTask(
+                id,
+                request.AssistantId,
+                plannedStartTime.ToUniversalTime());
+
+            if (assigned)
+            {
+                return Ok("Arbejdsopgaven er tildelt.");
+            }
+            else
+            {
+                return StatusCode(500, "Arbejdsopgaven kunne ikke tildeles.");
+            }
+        }
     }
 
 
@@ -128,5 +186,15 @@ namespace Backend.Controllers
         [Required]
         [MinLength(1, ErrorMessage = "Tilføj mindst ét lokale.")]
         public List<Room> Rooms { get; set; } = new();
+    }
+   
+    // Modtager oplysninger om tildelingen fra frontend
+    public class AssignWorkTaskRequest
+    {
+        [Range(1, int.MaxValue, ErrorMessage = "Vælg en assistent.")]
+        public int AssistantId { get; set; }
+
+        [Required(ErrorMessage = "Vælg startdato og tidspunkt.")]
+        public DateTime? PlannedStartTime { get; set; }
     }
 }
