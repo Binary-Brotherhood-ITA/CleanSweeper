@@ -1,0 +1,102 @@
+@using System.ComponentModel.DataAnnotations
+
+<EditForm Model="@assignment"
+          OnValidSubmit="@SubmitWorkTask"
+          FormName="AssignWorkTask">
+
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="assign-form">
+
+        <div class="form-column">
+            <label>Startdato</label>
+
+            <InputDate @bind-Value="assignment.StartDate"
+                       @bind-Value:after="DateChanged" />
+        </div>
+
+        <div class="form-column">
+            <label>Starttidspunkt</label>
+
+            <InputDate Type="InputDateType.Time"
+                       @bind-Value="assignment.StartTime" />
+        </div>
+
+        <div class="form-column">
+            <label>Vælg assistent</label>
+
+            <InputSelect @bind-Value="assignment.AssistantId">
+
+                <option value="0">Vælg assistent</option>
+
+                @foreach (User assistant in Assistants)
+                {
+                    <option value="@assistant.Id">
+                        @assistant.FirstName @assistant.LastName
+                    </option>
+                }
+
+            </InputSelect>
+        </div>
+
+    </div>
+
+    <div class="form-buttons">
+
+        <a href="/worktask">Annuller</a>
+
+        <button type="submit">
+            Tildel arbejdsopgave
+        </button>
+
+    </div>
+
+</EditForm>
+
+@code {
+    // Modtager aktive assistenter fra siden
+    [Parameter]
+    public List<User> Assistants { get; set; } = new();
+
+    // Modtager sidens metode til tildeling
+    [Parameter]
+    public Func<int, DateTime, Task> OnAssignWorkTask
+        { get; set; } = default!;
+
+    // Informerer siden, når datoen ændres
+    [Parameter]
+    public EventCallback<DateTime?> OnDateChanged { get; set; }
+
+    private AssignmentForm assignment = new();
+
+    // Opdaterer sidens valgte dato
+    private async Task DateChanged()
+    {
+        await OnDateChanged.InvokeAsync(assignment.StartDate);
+    }
+
+    // Sender de valgte oplysninger til siden
+    private async Task SubmitWorkTask()
+    {
+        DateTime plannedStartTime = assignment.StartDate!.Value.Date
+            .Add(assignment.StartTime!.Value.ToTimeSpan());
+
+        await OnAssignWorkTask(
+            assignment.AssistantId,
+            plannedStartTime.ToUniversalTime());
+    }
+
+    // Formularens oplysninger og validering
+    private class AssignmentForm
+    {
+        [Required(ErrorMessage = "Vælg en startdato.")]
+        public DateTime? StartDate { get; set; } = DateTime.Today;
+
+        [Required(ErrorMessage = "Vælg et starttidspunkt.")]
+        public TimeOnly? StartTime { get; set; }
+
+        [Range(1, int.MaxValue, ErrorMessage = "Vælg en assistent.")]
+        public int AssistantId { get; set; }
+    }
+}
