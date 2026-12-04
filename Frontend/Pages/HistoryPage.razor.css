@@ -1,0 +1,269 @@
+/* Hele historiksiden */
+.history-page {
+    padding: 20px;
+    color: #203d40;
+}
+
+/* Sidens overskrift */
+.history-page h1 {
+    font-size: 28px;
+    font-weight: 600;
+    margin-bottom: 15px;
+}
+
+/* Sidens underoverskrift */
+.history-page h2 {
+    font-size: 18px;
+    font-weight: 500;
+    color: #536663;
+    margin-bottom: 25px;
+}
+
+/* Placering af søgefelt, datofilter og nulstillingsknap */
+.history-filters {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-bottom: 25px;
+}
+
+/* Grupperer label og inputfelt */
+.filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* Teksten over inputfelterne */
+.filter-group label {
+    font-size: 14px;
+    font-weight: 500;
+    color: #203d40;
+}
+
+/* Design af søgefelt og datovælger */
+.filter-group input {
+    background-color: #e3eeea;
+    border: 1px solid #d5e5df;
+    border-radius: 6px;
+    padding: 10px 15px;
+    color: #203d40;
+    font-size: 14px;
+    min-height: 42px;
+    box-sizing: border-box;
+}
+
+/* Søgefeltets bredde */
+.filter-group input[type="text"] {
+    width: 300px;
+    max-width: 100%;
+}
+
+/* Fremhæver inputfeltet, når det er aktivt */
+.filter-group input:focus {
+    outline: 2px solid #187968;
+    outline-offset: 1px;
+}
+
+/* Nulstillingsknappen */
+.reset-button {
+    background-color: #ccece3;
+    color: #176858;
+    border: none;
+    border-radius: 6px;
+    padding: 10px 20px;
+    min-height: 42px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+/* Farve når musen holdes over knappen */
+.reset-button:hover {
+    background-color: #bce3d6;
+}
+
+/* Placering af statistikkort */
+.history-statistics {
+    display: flex;
+    gap: 20px;
+    margin: 30px 0;
+}
+
+/* Design af statistikkort */
+.stat-card {
+    flex: 1;
+    background-color: #f3f8f6;
+    border-radius: 8px;
+    padding: 20px;
+}
+
+/* Statistikkortenes værdier */
+.stat-card h3 {
+    color: #187968;
+    font-size: 28px;
+    font-weight: 600;
+    margin-bottom: 5px;
+}
+
+/* Teksten under værdierne */
+.stat-card p {
+    color: #536663;
+    font-size: 14px;
+    margin: 0;
+}
+
+/* Container omkring historiktabellen */
+.history-table-container {
+    width: 100%;
+    overflow-x: auto;
+}
+
+/* Tabellen med afsluttede arbejdsopgaver */
+.history-table {
+    width: 100%;
+    background-color: white;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+
+/* Tabellens kolonneoverskrifter */
+.history-table th {
+    background-color: #e8f0ee;
+    color: #536663;
+    text-align: left;
+    text-transform: uppercase;
+    font-size: 12px;
+    padding: 12px;
+}
+
+/* Tabellens indhold */
+.history-table td {
+    padding: 15px 12px;
+    border-bottom: 4px solid #eef2f1;
+    font-size: 14px;
+    color: #203d40;
+}
+
+/* Fremhæver arbejdsopgavens adresse */
+.history-table td:nth-child(2) {
+    font-weight: 600;
+}
+
+/* Fremhæver rækken, når musen holdes over den */
+.history-table tbody tr:hover {
+    background-color: #f3f8f6;
+}
+
+/* Fælles design for arbejdsopgavernes status */
+.task-status {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 5px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+/* Afsluttet arbejdsopgave */
+.status-completed {
+    background-color: #dceaf8;
+    color: #2459a6;
+}
+
+/* Fælles design for beskeder */
+.history-message {
+    padding: 20px;
+    margin: 20px 0;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+/* Besked under indlæsning */
+.loading-message {
+    background-color: #e8f0ee;
+    color: #536663;
+}
+
+/* Besked ved fejl */
+.error-message {
+    background-color: #f8dddd;
+    color: #b33a3a;
+    border: 1px solid #edc1c1;
+}
+
+/* Besked ved tomme søgeresultater */
+.empty-message {
+    background-color: #f3f8f6;
+    color: #536663;
+    text-align: center;
+    border: 1px solid #d5e5df;
+}
+
+/* Besked ved manglende adgang */
+.access-message {
+    background-color: #fff0cd;
+    color: #946200;
+    border: 1px solid #ebd8a4;
+}
+
+/* Tilpasser historiksiden til tablets */
+@media (max-width: 1000px) {
+
+    .history-filters {
+        gap: 15px;
+    }
+
+    .history-statistics {
+        gap: 10px;
+    }
+
+    .stat-card {
+        padding: 15px;
+    }
+
+    .history-table {
+        min-width: 850px;
+    }
+}
+
+/* Tilpasser historiksiden til mobiltelefoner */
+@media (max-width: 650px) {
+
+    .history-page {
+        padding: 10px;
+    }
+
+    .history-filters {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 15px;
+    }
+
+    .filter-group {
+        width: 100%;
+    }
+
+    .filter-group input,
+    .filter-group input[type="text"] {
+        width: 100%;
+    }
+
+    .reset-button {
+        width: 100%;
+    }
+
+    .history-statistics {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .history-table th,
+    .history-table td {
+        padding: 10px;
+    }
+
+    .history-message {
+        padding: 15px;
+    }
+}

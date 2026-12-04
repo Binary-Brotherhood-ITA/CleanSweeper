@@ -4,99 +4,141 @@
 @inject HttpClient Http
 @inject LoginService login
 
-<h3>Historik</h3>
+<PageTitle>Historik</PageTitle>
 
-<p>Oversigt over afsluttede arbejdsopgaver.</p>
+<div class="history-page">
 
-@if (isAuthorized)
-{
-    @* Søgefelt til filtrering af arbejdsopgaver (US-33) *@
-    <div class="mb-3">
-        <label>Søg efter adresse eller assistent</label>
-        <input type="text"
-               class="form-control"
-               placeholder="Søg..."
-               @bind="searchText"
-               @bind:event="oninput"/>
-    </div>
+    <h1>Historik</h1>
 
-    @* Filtrering efter afslutningsdato (US-33) *@
-    <div class="mb-3">
-        <label>Afslutningsdato</label>
-        <input type="date"
-               class="form-control"
-               @bind="selectedDate"/>
-    </div>
+    <h2>Oversigt over afsluttede arbejdsopgaver.</h2>
 
-    @* Nulstiller søgefelt og datofilter *@
-    <button class="btn btn-secondary mb-3" @onclick="ResetFilters">
-        Nulstil filtre
-    </button>
-
-    <p>Viser @GetFilteredWorkTasks().Count af @completedWorkTasks.Count afsluttede arbejdsopgaver.</p>
-
-    @* Viser indlæsning, fejlbesked eller arbejdsopgaver *@
-    @if (isLoading)
+    @if (isAuthorized)
     {
-        <p>Indlæser historik...</p>
+        // Gemmer arbejdsopgaverne, der matcher filtreringen
+        List<WorkTask> filteredWorkTasks = GetFilteredWorkTasks();
+
+        <div class="history-filters">
+
+            @* Søgefelt til filtrering af arbejdsopgaver (US-33) *@
+            <div class="filter-group">
+                <label for="history-search">Søg efter adresse eller assistent</label>
+                <input id="history-search"
+                       type="text"
+                       placeholder="Søg..."
+                       @bind="searchText"
+                       @bind:event="oninput"/>
+            </div>
+
+            @* Filtrering efter afslutningsdato (US-33) *@
+            <div class="filter-group">
+                <label for="history-date">Afslutningsdato</label>
+                <input id="history-date"
+                       type="date"
+                       @bind="selectedDate"/>
+            </div>
+
+            @* Nulstiller søgefelt og datofilter *@
+            <button type="button"
+                    class="reset-button"
+                    @onclick="ResetFilters">
+                Nulstil filtre
+            </button>
+
+        </div>
+
+        @* Statistikkort for afsluttede arbejdsopgaver *@
+        <div class="history-statistics">
+
+            <div class="stat-card">
+                <h3>@completedWorkTasks.Count</h3>
+                <p>Afsluttede arbejdsopgaver</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>@filteredWorkTasks.Count</h3>
+                <p>Viste arbejdsopgaver</p>
+            </div>
+
+        </div>
+
+        @* Viser indlæsning, fejlbesked eller arbejdsopgaver *@
+        @if (isLoading)
+        {
+            <div class="history-message loading-message">
+                Indlæser historik...
+            </div>
+        }
+        else if (!string.IsNullOrWhiteSpace(errorMessage))
+        {
+            <div class="history-message error-message">
+                @errorMessage
+            </div>
+        }
+        else if (filteredWorkTasks.Count == 0)
+        {
+            <div class="history-message empty-message">
+                Ingen arbejdsopgaver matcher din søgning.
+            </div>
+        }
+        else
+        {
+            <div class="history-table-container">
+                <table class="history-table">
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Adresse</th>
+                        <th>Assistent</th>
+                        <th>Afslutningsdato</th>
+                        <th>Estimeret arbejdstid</th>
+                        <th>Faktisk arbejdstid</th>
+                        <th>Status</th>
+                    </tr>
+                    </thead>
+
+                    <tbody>
+                    @* Gennemgår alle afsluttede arbejdsopgaver *@
+                    @foreach (WorkTask workTask in filteredWorkTasks)
+                    {
+                        <tr>
+                            <td>@workTask.Id</td>
+                            <td>@workTask.Address</td>
+                            <td>@GetAssistantName(workTask)</td>
+                            <td>@(workTask.CompletedAt?.ToLocalTime().ToString("dd-MM-yyyy"))</td>
+                            <td>@workTask.EstWorkTime min.</td>
+                            <td>@GetActualWorkTime(workTask)</td>
+                            <td>
+                                <span class="task-status status-completed">
+                                    Afsluttet
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    }
+    else if (isLoading)
+    {
+        <div class="history-message loading-message">
+            Indlæser historik...
+        </div>
     }
     else if (!string.IsNullOrWhiteSpace(errorMessage))
     {
-        <div class="alert alert-danger">
+        <div class="history-message error-message">
             @errorMessage
         </div>
     }
-    else if (GetFilteredWorkTasks().Count == 0)
-    {
-        <p>Ingen arbejdsopgaver matcher din søgning.</p>
-    }
     else
     {
-        <table class="table table-striped">
-            <thead>
-            <tr>
-                <th>ID</th>
-                <th>Adresse</th>
-                <th>Assistent</th>
-                <th>Afslutningsdato</th>
-                <th>Estimeret arbejdstid</th>
-                <th>Faktisk arbejdstid</th>
-                <th>Status</th>
-            </tr>
-            </thead>
-
-            <tbody>
-            @* Gennemgår alle afsluttede arbejdsopgaver *@
-            @foreach (WorkTask workTask in GetFilteredWorkTasks())
-            {
-                <tr>
-                    <td>@workTask.Id</td>
-                    <td>@workTask.Address</td>
-                    <td>@GetAssistantName(workTask)</td>
-                    <td>@(workTask.CompletedAt?.ToLocalTime().ToString("dd-MM-yyyy"))</td>
-                    <td>@workTask.EstWorkTime min.</td>
-                    <td>@GetActualWorkTime(workTask)</td>
-                    <td>@workTask.Status</td>
-                </tr>
-            }
-            </tbody>
-        </table>
+        <div class="history-message access-message">
+            Du har ikke rettighed til at se indholdet.
+        </div>
     }
-}
-else if (isLoading)
-{
-    <p>Indlæser historik...</p>
-}
-else if (!string.IsNullOrWhiteSpace(errorMessage))
-{
-    <div class="alert alert-danger">
-        @errorMessage
-    </div>
-}
-else
-{
-    <p>Du har ikke rettighed til at se indholdet.</p>
-}
+
+</div>
 
 @code {
     // Liste til opbevaring af afsluttede arbejdsopgaver
@@ -251,11 +293,6 @@ else
         return "Ukendt bruger";
     }
     
-    /* GetFilteredWorkTasks() (US-33):
-     * 1. Kontrollerer, om søgefeltet er tomt.
-     * 2. Søger efter adresse eller assistentens navn.
-     * 3. Returnerer arbejdsopgaver, der matcher søgningen.
-     */
     /* GetFilteredWorkTasks() (US-33):
      * 1. Opretter en liste med alle afsluttede arbejdsopgaver.
      * 2. Filtrerer efter adresse eller assistentens navn.
