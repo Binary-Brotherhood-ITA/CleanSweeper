@@ -12,7 +12,6 @@ namespace Backend.Repositories
         private readonly IMongoDatabase _database;
         private readonly RoomRepository rr;
 
-
         // Constructor
         public WorkTaskRepository(
             IMongoDatabase database,
@@ -26,13 +25,11 @@ namespace Backend.Repositories
             rr = roomRepository;
         }
 
-
         // Henter alle arbejdsopgaver
         public List<WorkTask> GetAllWorkTasks()
         {
             return _worktasks.Find(w => true).ToList();
         }
-
 
         // Henter alle afsluttede arbejdsopgaver
         public List<WorkTask> GetCompletedWorkTasks()
@@ -42,7 +39,6 @@ namespace Backend.Repositories
                 .ToList();
         }
 
-
         // Henter en arbejdsopgave ud fra dens ID
         public WorkTask? GetWorkTaskByID(int id)
         {
@@ -50,7 +46,6 @@ namespace Backend.Repositories
                 .Find(w => w.Id == id)
                 .FirstOrDefault();
         }
-
 
         // Gemmer arbejdsopgaven og dens lokaler samlet
         public WorkTask? CreateWorkTask(
@@ -96,6 +91,30 @@ namespace Backend.Repositories
 
                 return null;
             }
+        }
+
+        // Kontrollerer om brugeren har tilknyttede arbejdsopgaver
+        public bool HasWorkTasks(int userID)
+        {
+            // Undersøger om brugeren har oprettet en arbejdsopgave
+            WorkTask? createdTask = _worktasks.Find(
+                w => w.CreatedByUserID == userID).FirstOrDefault();
+
+            if (createdTask != null)
+            {
+                return true;
+            }
+
+            // Undersøger om brugeren er tildelt en arbejdsopgave
+            WorkTask? assignedTask = _worktasks.Find(
+                w => w.AssignedToUserID == userID).FirstOrDefault();
+
+            if (assignedTask != null)
+            {
+                return true;
+            }
+
+            return false;
         }
     }
 }

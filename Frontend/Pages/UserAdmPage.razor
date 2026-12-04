@@ -191,9 +191,27 @@ else if (isAuthorized)
                                     </td>
 
                                     <td>
-                                        <button @onclick="() => OpenEditForm(user, account)">
-                                            Rediger
-                                        </button>
+                                        @if (userToDeleteId == user.Id)
+                                        {
+                                            <span>Vil du slette brugeren?</span>
+                                            <button type="button" class="delete-button"
+                                                    @onclick="() => DeleteUser(user.Id)">
+                                                Ja, slet
+                                            </button>
+                                            <button type="button" @onclick="CancelDelete">
+                                                Annuller
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button @onclick="() => OpenEditForm(user, account)">
+                                                Rediger
+                                            </button>
+                                            <button type="button" class="delete-button"
+                                                    @onclick="() => OpenDeleteConfirmation(user.Id)">
+                                                Slet
+                                            </button>
+                                        }
                                     </td>
                                 </tr>
                             }
@@ -218,14 +236,12 @@ else
 
     private int assistantCount = 0;
     private int managerCount = 0;
+    private int? userToDeleteId = null;
 
     private bool isAuthorized = false;
     private bool isLoading = true;
     private bool showCreateForm = false;
     private bool isEditing = false;
-
-    // Gemmer kontoens oprindelige status
-    private bool originalStatus = true;
 
     private string message = "";
 
@@ -299,6 +315,7 @@ else
     // Åbner formularen til oprettelse
     private void OpenCreateForm()
     {
+        userToDeleteId = null;
         newUser = new User();
         newAccount = new UserAccount();
 
@@ -306,7 +323,6 @@ else
         newAccount.Role = "Assistant";
         newAccount.IsActive = true;
 
-        originalStatus = true;
         isEditing = false;
         showCreateForm = true;
         message = "";
@@ -315,6 +331,7 @@ else
     // Åbner formularen til redigering
     private void OpenEditForm(User user, LoginResponse account)
     {
+        userToDeleteId = null;
         newUser = new User();
 
         newUser.Id = user.Id;
@@ -333,9 +350,6 @@ else
         newAccount.Password = "";
         newAccount.IsActive = account.IsActive;
 
-        // Gemmer den oprindelige status
-        originalStatus = account.IsActive;
-
         isEditing = true;
         showCreateForm = true;
         message = "";
@@ -348,6 +362,44 @@ else
         showCreateForm = false;
         isEditing = false;
         message = "";
+    }
+
+    // Viser bekræftelse på sletning af brugeren
+    private void OpenDeleteConfirmation(int userID)
+    {
+        userToDeleteId = userID;
+        message = "";
+    }
+
+    // Annullerer sletningen
+    private void CancelDelete()
+    {
+        userToDeleteId = null;
+    }
+
+    // Sletter brugeren og opdaterer brugeroversigten
+    private async Task DeleteUser(int userID)
+    {
+        try
+        {
+            HttpResponseMessage response =
+                await Http.DeleteAsync($"api/user/{userID}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                userToDeleteId = null;
+                message = "Brugeren er slettet.";
+                await GetUsers();
+            }
+            else
+            {
+                message = await response.Content.ReadAsStringAsync();
+            }
+        }
+        catch
+        {
+            message = "Der opstod en fejl ved sletning.";
+        }
     }
 
     // Gemmer en ny eller eksisterende bruger
@@ -411,24 +463,6 @@ else
             {
                 if (isEditing)
                 {
-                    // Opdaterer kun status, hvis den er ændret
-                    if (originalStatus != newAccount.IsActive)
-                    {
-                        HttpResponseMessage statusResponse =
-                            await Http.PatchAsJsonAsync(
-                                $"api/user/{newUser.Id}/status",
-                                newAccount.IsActive);
-
-                        if (statusResponse.IsSuccessStatusCode == false)
-                        {
-                            message = "Brugeroplysningerne er gemt, men kontostatus kunne ikke opdateres.";
-                            await GetUsers();
-                            return;
-                        }
-
-                        originalStatus = newAccount.IsActive;
-                    }
-
                     message = "Brugeren er opdateret.";
                 }
                 else
@@ -453,3 +487,4 @@ else
         }
     }
 }
+ 
