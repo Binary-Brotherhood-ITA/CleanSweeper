@@ -1,0 +1,175 @@
+
+.assign-page {
+    padding: 20px 10px;
+    color: #193d46;
+    font-family: Arial, sans-serif;
+    min-height: 85vh;
+}
+
+/* Overskrifter */
+
+h1 {
+    font-size: 30px;
+    font-weight: 700;
+    margin-bottom: 20px;
+}
+
+h2 {
+    font-size: 20px;
+    font-weight: 600;
+    margin: 20px 0 15px;
+}
+
+p, label {
+    font-size: 14px;
+}
+
+/* Tilbage til arbejdsopgaver */
+
+.back-link {
+    display: inline-block;
+    color: #17675f;
+    text-decoration: none;
+    font-size: 14px;
+    margin-bottom: 15px;
+}
+
+.back-link:hover {
+    text-decoration: underline;
+}
+
+/* Oplysninger om arbejdsopgaven */
+
+.work-task-card {
+    background: #edf3f1;
+    padding: 20px;
+    border-radius: 10px;
+    margin-bottom: 30px;
+}
+
+.work-task-card h2 {
+    margin-top: 0;
+}
+
+/* Formular til tildeling */
+
+.assign-page ::deep .assign-form {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.assign-page ::deep .form-column {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.assign-page ::deep label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #54737a;
+}
+
+.assign-page ::deep input,
+.assign-page ::deep select {
+    background: white;
+    color: #193d46;
+    border: 1px solid #d5e5df;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 14px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* Knapper */
+
+.assign-page ::deep .form-buttons,
+.bottom-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.assign-page ::deep .form-buttons button,
+.assign-page ::deep .form-buttons a,
+.bottom-buttons a {
+    background: #cce8df;
+    color: #17675f;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 20px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.assign-page ::deep .form-buttons a {
+    background: #ffffff;
+}
+
+.assign-page ::deep .form-buttons button:hover,
+.assign-page ::deep .form-buttons a:hover,
+.bottom-buttons a:hover {
+    background: #b7ddd0;
+}
+
+/* Oversigt over assistenternes arbejdsopgaver */
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+th {
+    background: #edf3f1;
+    color: #54737a;
+    text-align: left;
+    text-transform: uppercase;
+    font-size: 12px;
+    padding: 12px;
+}
+
+td {
+    padding: 15px 12px;
+    border-bottom: 4px solid #e6edeb;
+}
+
+tbody tr:hover {
+    background: #f3f8f6;
+}
+
+/* Fejlbeskeder og validering */
+
+.message,
+.assign-page ::deep .validation-message,
+.assign-page ::deep .validation-errors {
+    color: #b42318;
+    font-size: 14px;
+}
+
+.assign-page ::deep input.invalid,
+.assign-page ::deep select.invalid {
+    border: 1px solid #b42318;
+}
+
+/* Tilpasning til mindre skærme */
+
+@media (max-width: 768px) {
+    .assign-page ::deep .assign-form {
+        grid-template-columns: 1fr;
+    }
+
+    .assign-page ::deep .form-buttons {
+        flex-wrap: wrap;
+    }
+
+    .assign-page {
+        overflow-x: auto;
+    }
+}
