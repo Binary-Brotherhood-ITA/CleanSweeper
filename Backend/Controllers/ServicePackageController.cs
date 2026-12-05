@@ -84,5 +84,23 @@ namespace Backend.Controllers
                 return StatusCode(500);
             }
         }
+
+        /* HttpDelete:
+         * Forsøger at hente servicepakken i DB via id 
+         * Returnerer NotFound(), hvis servicepakken ikke findes.
+         * Hvis den findes, slettes pakken fra DB og returnerer Ok().
+         */
+        [HttpDelete("{id}")]
+        public IActionResult DeleteById(int id)
+        {
+            ServicePackage? servicePackage = spr.GetById(id);
+            if(servicePackage == null)
+            {
+                return NotFound();
+            }
+
+            spr.Delete(id);
+            return Ok();
+        }
     }
 }

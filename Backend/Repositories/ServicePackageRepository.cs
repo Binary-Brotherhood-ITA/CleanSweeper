@@ -73,5 +73,10 @@ namespace Backend.Repositories
                 return false;
             }
         }
+
+        public void Delete(int id)
+        {
+            _servicepackages.DeleteOne(package => package.Id == id);
+        }
     }
 }

@@ -36,6 +36,12 @@
                 </NavLink>
             </div>
             <div class="nav-item px-3">
+                <NavLink class="nav-link" href="servicepackage">
+                    <img src="icons/square-sparkles.svg" class="nav-menu-icon" alt="" />
+                    Servicepakker
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
                 <NavLink class="nav-link" href="worktask">
                     <img src="icons/clipboard-check.svg" class="nav-menu-icon" alt="" />
                     Arbejdsopgaver
@@ -51,8 +57,6 @@
                 </NavLink>
             </div>
         }
-        
-        @* Historik vises kun i menuen for Manager (US-31) *@
         @if (userRole == "Manager")
         {
             <div class="nav-item px-3">

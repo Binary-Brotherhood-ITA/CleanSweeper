@@ -6,9 +6,10 @@
 
 <div class="service-package-page">
 	<h1>Servicepakker</h1>
-	<p class="subtitle">Administrer rengøringsopgaver</p>
+	<p class="subtitle">Administrer servicepakker</p>
 	@if(isAuthorized)
 	{
+		<!-- Sektion til oprettelse af ny servicepakke -->
 		<section class="create-section">
 			<h2>Opret servicepakke</h2>
 	
@@ -31,7 +32,7 @@
 					<div class="dropdown-form">
 					    <InputSelect @bind-Value="selectedCleaningTaskId">
 					        <option value="">Vælg rengøringsopgave</option>
-					        @foreach (CleaningTask task in allCleaningTasks)
+					        @foreach (CleaningTask task in availableCleaningTasks)
 					        {
 					            <option value="@task.Id">@task.Name</option>
 					        }
@@ -46,7 +47,7 @@
 				<section class="selected-tasks">
 					@if (newPackage.CleaningTasks.Count > 0)
 					{
-						<h2>Rengøringsopgaver i pakken</h2>
+						<h2>Rengøringsopgaver i pakken:</h2>
 						@foreach (CleaningTask task in newPackage.CleaningTasks)
 						{
 							<div class="item-row">
@@ -66,11 +67,70 @@
                         Gem pakke
                     </button>
                 </div>
-				@if(!String.IsNullOrEmpty(createStatusMsg))
+				@if(!String.IsNullOrEmpty(createPackageMsg))
 				{
-					<p class="create-status-message">@createStatusMsg</p>
+					<p class="success-message">@createPackageMsg</p>
 				}
 			</EditForm>
+		</section>
+
+		<!-- Sektion til oversigt over eksisterende servicepakker -->
+		<section class="servicepackage-overview-table">
+			<h2>Oprettede servicepakker</h2>
+			@if(!String.IsNullOrEmpty(deletePackageMsg))
+			{
+				<p class="success-message">@deletePackageMsg</p>
+			}
+			<table class="servicepackage-table">
+				<thead>
+				<tr>
+					<th>ID</th>
+					<th>Navn</th>
+					<th>Antal opgaver</th>
+					<th>Handling</th>
+				</tr>
+				</thead>
+				<tbody>
+				@foreach (ServicePackage package in allServicePackages)
+				{
+				    <tr>
+						<td>@package.Id</td>
+				        <td>@package.Name</td>
+				        <td>@package.CleaningTasks.Count</td>
+				        <td>
+							<div class="table-actions">
+
+								<!-- Rediger knap -->
+								<button @onclick="() => EditServicePackage(package)">
+								    Rediger
+								</button>
+								
+								<!-- Viser bekræftelses knapper til sletning med servicepakkens Id -->
+								<button @onclick="() => ShowDeleteConfirmation(package.Id)">
+								    Slet
+								</button>
+								
+								<!-- Hvis servicepakkens Id matcher deleteConfirmationid, vises ekstra knapper til at bekræfte sletning -->
+								@if (deleteConfirmationId == package.Id)
+								{
+								    <div class="delete-confirmation">
+								        <p>@($"Slet {package.Name}?")</p>
+								        <div class="delete-confirmation-buttons">
+								            <button @onclick="() => DeleteServicePackage(package)">
+								                Bekræft sletning
+								            </button>
+								            <button @onclick="CancelDelete">
+								                Annuller
+								            </button>
+								        </div>
+								    </div>
+								}
+							</div>
+				        </td>
+				    </tr>
+				}
+				</tbody>
+			</table>
 		</section>
 	}
 	else
@@ -88,7 +148,7 @@
 	private ServicePackage newPackage = new();
 
 	// Alle rengøringsopgaver fra backend
-	private List<CleaningTask> allCleaningTasks = new();
+	private List<CleaningTask> availableCleaningTasks = new();
 
 	// Alle servicepakker fra backend
 	private List<ServicePackage> allServicePackages = new();
@@ -105,8 +165,15 @@
 	// string til at vise fejlbeskeder, ved fx mgl. indlæsning af servicepakker
 	private string errorMsgServicePackages = "";
 
-	// string til at vise besked efter oprettelse
-	private string createStatusMsg = "";
+	// besked efter oprettelse af pakke
+	private string createPackageMsg = "";
+
+	// besked efter sletning af pakke
+	private string deletePackageMsg = "";
+
+	// holder styr på Id på den servicepakke, bruger ønsker at slette. 
+	// Null-value betyder at ingen sletning afventer bekræftelse, og en int-value betyder at en pakke afventer bekræftelse. 
+	private int? deleteConfirmationId = null;
 
 	// Kontrollerer brugerens adgang og henter rengøringsopgaver
 	protected override async Task OnInitializedAsync()
@@ -138,8 +205,8 @@
 			List<CleaningTask>? tasks = await Http.GetFromJsonAsync<List<CleaningTask>>("api/cleaningtask");
 			if(tasks != null)
 			{
-				allCleaningTasks = tasks;
-				if(allCleaningTasks.Count == 0)
+				availableCleaningTasks = tasks;
+				if(availableCleaningTasks.Count == 0)
 				{
 					errorMsgCleaningTask = "Der blev ikke fundet nogen rengøringsopgaver.";
 				}
@@ -186,13 +253,13 @@
 		{
 			return;
 		}
-		// Finder det første match(eller null) blandt allCleaningTasks, hvor .Id matcher selectedCleaningTaskId fra dropdown selection.
-		CleaningTask? selectedTask = allCleaningTasks.FirstOrDefault(task => task.Id == selectedCleaningTaskId);
-		// Tilføjer task til den nye Servicepakke og fjerner det fra allCleaningTasks
+		// Finder det første match(eller null) blandt availableCleaningTasks, hvor .Id matcher selectedCleaningTaskId fra dropdown selection.
+		CleaningTask? selectedTask = availableCleaningTasks.FirstOrDefault(task => task.Id == selectedCleaningTaskId);
+		// Tilføjer task til den nye Servicepakke og fjerner det fra availableCleaningTasks
 		if (selectedTask != null)
 		{
-		    newPackage.CleaningTasks.Add(selectedTask);
-		    allCleaningTasks.Remove(selectedTask);
+			newPackage.CleaningTasks.Add(selectedTask);
+			availableCleaningTasks.Remove(selectedTask);
 		}
 		// nulstiller brugers valg
 		selectedCleaningTaskId = null;
@@ -202,39 +269,90 @@
 	private void RemoveCleaningTask(CleaningTask task)
 	{
 		newPackage.CleaningTasks.Remove(task);
-		allCleaningTasks.Add(task);
+		availableCleaningTasks.Add(task);
 	}
 
 	// Opretter ny Servicepakke 
 	private async Task CreateServicePackage()
 	{
-		createStatusMsg = "";
+		createPackageMsg = "";
 		try
-        {
-            newPackage.Name = newPackage.Name.Trim();
+		{
+			newPackage.Name = newPackage.Name.Trim();
 
-            HttpResponseMessage response = await Http.PostAsJsonAsync("api/servicepackage", newPackage);
+			HttpResponseMessage response = await Http.PostAsJsonAsync("api/servicepackage", newPackage);
 
-            if (response.IsSuccessStatusCode)
-            {
-                createStatusMsg = $"Servicepakken '{newPackage.Name}' er oprettet.";
+			if (response.IsSuccessStatusCode)
+			{
+				createPackageMsg = $"Servicepakken '{newPackage.Name}' er oprettet.";
 
-                // Nulstiller formularen
-                newPackage = new ServicePackage();
+				// Nulstiller formularen
+				newPackage = new ServicePackage();
+
 				// Nulstiller evt. valgt rengøringsopgave i dropdown felt
 				selectedCleaningTaskId = null;
-				// Henter alle servicepakker igen
-                await GetServicePackages();
-            }
-            else
-            {
-                createStatusMsg = "Servicepakken kunne ikke oprettes.";
-            }
-        }
-        catch
-        {
-            createStatusMsg = "Kunne ikke oprette forbindelse til serveren.";
-        }
+
+				// Henter alle rengøringsopgaver igen for at nulstille tilgængelige rengøringsopgaver i dropdown feltet
+				await GetCleaningTasks();
+
+				// Henter alle servicepakker igen for at opdatere oversigten
+				await GetServicePackages();
+			}
+			else
+			{
+				createPackageMsg = "Servicepakken kunne ikke oprettes.";
+			}
+		}
+		catch
+		{
+			createPackageMsg = "Kunne ikke oprette forbindelse til serveren.";
+		}
+	}
+
+	private void EditServicePackage(ServicePackage package)
+	{
+
+	}
+
+	private async Task DeleteServicePackage(ServicePackage package)
+	{
+		deletePackageMsg = "";
+		try
+		{
+			HttpResponseMessage response = await Http.DeleteAsync($"api/servicepackage/{package.Id}");
+			if(response.IsSuccessStatusCode)
+			{
+				deleteConfirmationId = null;
+				deletePackageMsg = $"Servicepakken '{package.Name}' er slettet.";
+				await GetServicePackages();
+			}
+			else if(response.StatusCode == System.Net.HttpStatusCode.NotFound)
+			{
+				deleteConfirmationId = null;
+				deletePackageMsg = "Servicepakken findes ikke i databasen.";
+				await GetServicePackages();
+			}
+			else
+			{
+				deletePackageMsg = "Servicepakken kunne ikke slettes.";
+			}
+		}
+		catch
+		{
+			deletePackageMsg = "Der opstod en fejl under sletningen.";
+		}
+	}
+
+	// Gemmer servicepakkens Id i variabel (når bruger trykker Slet ved en Servicepakke)
+	private void ShowDeleteConfirmation(int id)
+	{
+		deleteConfirmationId = id;
+	}
+
+	// Nulstiller variabel (når bruger trykker annuller ved sletning)
+	private void CancelDelete()
+	{
+		deleteConfirmationId = null;
 	}
 
 }

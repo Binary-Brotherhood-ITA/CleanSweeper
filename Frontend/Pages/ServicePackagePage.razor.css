@@ -2,7 +2,6 @@
     padding: 20px 10px;
     color: #193d46;
     font-family: Arial, sans-serif;
-    max-width: 1200px;
 }
 
 /* Overskrifter og tekst */
@@ -13,12 +12,13 @@ h1 {
 }
 
 h2 {
-    font-size: 15px;
-    color: #54737a;
-    margin: 20px 0 10px;
+    font-size: 20px;
+    font-weight: 600;
+    margin-top: 30px;
 }
 
-.subtitle, label {
+.subtitle,
+label {
     font-size: 14px;
     color: #54737a;
 }
@@ -48,32 +48,31 @@ label {
     margin-bottom: 15px;
 }
 
-/* Blazor-inputkomponenter og knapper */
+/* Blazor-inputkomponenter */
 
 .service-package-page ::deep input,
-.service-package-page ::deep select,
-button {
+.service-package-page ::deep select {
     background: #edf3f1;
     color: #193d46;
     border: none;
     border-radius: 8px;
     padding: 10px;
     font-size: 14px;
-}
-
-.service-package-page ::deep input,
-.service-package-page ::deep select {
     width: 50%;
     box-sizing: border-box;
 }
 
 /* Knapper */
-
 button {
     color: #17675f;
     background: #e6efec;
+    border: none;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 14px;
     font-weight: 600;
     cursor: pointer;
+    margin-right: 5px;
 }
 
     button:hover:not(:disabled) {
@@ -87,23 +86,19 @@ button {
     }
 
 /* Rengøringsopgaver */
-
 .item-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 15px;
-}
-
-.selected-tasks {
-    margin-top: 20px;
-}
-
-.item-row {
+    gap: 100px;
     background: #edf3f1;
     padding: 12px;
     border-radius: 8px;
     margin-bottom: 10px;
+}
+
+.selected-tasks {
+    margin-top: 20px;
 }
 
 /* Gem-knap */
@@ -113,8 +108,85 @@ button {
     min-width: 150px;
 }
 
-/* Valideringsbeskeder */
+/* Oversigt over servicepakker */
+.service-package-page table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 14px;
+}
 
+/* Tabellens kolonneoverskrifter */
+.service-package-page th {
+    background: #edf3f1;
+    color: #54737a;
+    text-align: left;
+    text-transform: uppercase;
+    font-size: 12px;
+    padding: 12px;
+}
+
+/* Kolonnebredder */
+.service-package-page th:nth-child(1),
+.service-package-page td:nth-child(1) {
+    width: 10%;
+}
+
+.service-package-page th:nth-child(2),
+.service-package-page td:nth-child(2) {
+    width: 35%;
+}
+
+.service-package-page th:nth-child(3),
+.service-package-page td:nth-child(3) {
+    width: 15%;
+}
+
+.service-package-page th:nth-child(4),
+.service-package-page td:nth-child(4) {
+    width: 40%;
+}
+
+/* Rækkehøjde */
+.service-package-page tbody tr {
+    height: 80px;
+}
+
+/* Tabellens indhold */
+.service-package-page td {
+    padding: 15px 12px;
+    border-bottom: 4px solid #e6edeb;
+}
+
+/* Knapper og bekræftelsesboks på samme linje */
+.table-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Bekræftelse af sletning */
+.delete-confirmation {
+    background: #edf3f1;
+    padding: 4px;
+    border-radius: 8px;
+    margin-top: -12px;
+    margin-bottom: -12px;
+}
+
+    .delete-confirmation p {
+        margin: 0;
+        font-size: 14px;
+        color: #193d46;
+        font-weight: 600;
+    }
+
+.delete-confirmation-buttons {
+    display: flex;
+    gap: 5px;
+}
+
+/* Valideringsbeskeder */
 .service-package-page ::deep .validation-message,
 .service-package-page ::deep .validation-errors {
     color: #b42318;
@@ -126,10 +198,43 @@ button {
     outline: 1px solid #b42318;
 }
 
-/* Mobiltelefoner */
+/* Fejlbeskeder */
+.error-message {
+    background-color: #fce8e6;
+    color: #b42318;
+    font-size: 13px;
+    padding: 12px;
+    margin-top: 12px;
+    border-radius: 7px;
+}
 
+/* Succesbeskeder */
+.success-message {
+    background-color: #e1f3eb;
+    color: #17675f;
+    font-size: 13px;
+    padding: 12px;
+    margin-top: 12px;
+    border-radius: 7px;
+}
+
+/* Mobiltelefoner */
 @media (max-width: 768px) {
     .create-form {
         flex-wrap: wrap;
+    }
+
+    .service-package-page ::deep input,
+    .service-package-page ::deep select {
+        width: 100%;
+    }
+
+    .item-row {
+        gap: 15px;
+    }
+
+    .service-package-page th,
+    .service-package-page td {
+        padding: 10px;
     }
 }
