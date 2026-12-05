@@ -1,0 +1,126 @@
+﻿@page "/servicepackage/create"
+@page "/servicepackage/edit/{PackageId:int}"
+@using Core
+@using Frontend.Components.Shared
+@inject HttpClient Http
+@inject LoginService login
+
+<PageTitle>Opret servicepakke</PageTitle>
+
+<div class="service-package-page">
+    <h1>Opret servicepakke</h1>
+    <p class="subtitle">Opret en ny servicepakke</p>
+    @if (isAuthorized && String.IsNullOrEmpty(errorMsgContent))
+    {
+        // Henter komponent med parametrene Package(ServicePackage), en liste med rengøringsopgaver som ikke allerede findes i servicepakken og evt. fejlbesked
+        <ServicePackageForm Package="newPackage" AvailableCleaningTasks="availableCleaningTasks" ErrorMessage="@errorMsgCleaningTask" />
+    }
+    else
+    {
+        <p>@errorMsgContent</p>
+    }
+</div>
+
+@code {
+    // Modtager servicepakkens Id fra URL'en ved redigering
+    [Parameter]
+    public int PackageId { get; set; }
+
+    // Kontrollerer brugerens adgang
+    private bool isAuthorized = false;
+
+    // Den nye servicepakke, som formularen skal arbejde med
+    private ServicePackage newPackage = new();
+
+    // Tilgængelige rengøringsopgaver fra databasen
+    private List<CleaningTask> availableCleaningTasks = new();
+
+    // Fejlbeskeder
+    private string errorMsgContent = "";
+    private string errorMsgCleaningTask = "";
+
+
+    // Kontrollerer brugerens adgang og henter rengøringsopgaver
+    protected override async Task OnInitializedAsync()
+    {
+        if (await login.IsLoggedIn() == false)
+        {
+            errorMsgContent = "Det ser ud til, at du ikke er logget ind.";
+            return;
+        }
+
+        if (await login.GetUserRole() != "Manager")
+        {
+            errorMsgContent = "Du har ikke adgang til indholdet.";
+            return;
+        }
+        isAuthorized = true;
+        await GetCleaningTasks();
+
+        // Hvis PackageId ikke er 0, er brugeren ved at redigere en eksisterende servicepakke. Derfor henter vi pakken via Id fra DB
+        if (PackageId != 0)
+        {
+            await GetServicePackage();
+        }
+    }
+
+
+    // Henter rengøringsopgaver fra databasen
+    private async Task GetCleaningTasks()
+    {
+        try
+        {
+            List<CleaningTask>? tasks =
+                await Http.GetFromJsonAsync<List<CleaningTask>>("api/cleaningtask");
+
+            if (tasks != null)
+            {
+                availableCleaningTasks = tasks;
+
+                if (availableCleaningTasks.Count == 0)
+                {
+                    errorMsgCleaningTask = "Der blev ikke fundet nogen rengøringsopgaver.";
+                }
+            }
+            else
+            {
+                errorMsgCleaningTask = "API'et returnerede ingen data.";
+            }
+        }
+        catch
+        {
+            errorMsgCleaningTask = "Kunne ikke hente rengøringsopgaver.";
+        }
+    }
+
+    // Henter en eksisterende servicepakke via Id
+    private async Task GetServicePackage()
+    {
+        try
+        {
+            ServicePackage? package = await Http.GetFromJsonAsync<ServicePackage>($"api/servicepackage/{PackageId}");
+            if (package != null)
+            {
+                // Indlæser den hentede servicepakke i formularens model
+                newPackage = package;
+                // Fjerner rengøringsopgaver, der allerede er i pakken, fra dropdown-listen
+                foreach (CleaningTask packageTask in newPackage.CleaningTasks)
+                {
+                    CleaningTask? availableTask = availableCleaningTasks.FirstOrDefault(task => task.Id == packageTask.Id);
+                    if (availableTask != null)
+                    {
+                        availableCleaningTasks.Remove(availableTask);
+                    }
+                }
+            }
+            else
+            {
+                errorMsgContent = "Servicepakken blev ikke fundet.";
+            }
+        }
+        catch
+        {
+            errorMsgContent = "Kunne ikke hente servicepakken.";
+        }
+    }
+}

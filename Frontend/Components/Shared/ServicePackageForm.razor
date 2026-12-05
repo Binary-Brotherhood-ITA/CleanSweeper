@@ -1,5 +1,181 @@
-﻿<h3>ServicePackage</h3>
+﻿@using Core
+@inject HttpClient Http
+
+<EditForm Model="Package" OnValidSubmit="SavePackage" FormName="CreateServicePackage">
+    <DataAnnotationsValidator />
+    
+    <!-- Tilbage knap-->
+    <div class="create-form">
+        <a href="/servicepackage" class="action-button">
+            Tilbage
+        </a>
+    </div>
+
+    <!-- Gem-knap -->
+    <div class="create-form">
+        <button type="submit" class="save-button">
+            Gem pakke
+        </button>
+    </div>
+
+    <!-- Navn på servicepakken -->
+    <label for="packageName">Pakkenavn</label>
+    <div class="create-form">
+        <InputText id="packageName" @bind-Value="Package.Name" placeholder="Indtast navn på servicepakke" maxlength="100" />
+    </div>
+    <ValidationMessage For="@(() => Package.Name)" />
+
+    <!-- Dropdown med tilgængelige rengøringsopgaver og tilføj-knap -->
+    <div class="create-form dropdown-section">
+        <label>Tilføj rengøringsopgaver</label>
+
+        @if (!String.IsNullOrEmpty(ErrorMessage))
+        {
+            <p class="error-message">@ErrorMessage</p>
+        }
+
+        <div class="dropdown-form">
+            <InputSelect @bind-Value="selectedCleaningTaskId">
+                <option value="">Vælg rengøringsopgave</option>
+
+                @foreach (CleaningTask task in AvailableCleaningTasks)
+                {
+                    <option value="@task.Id">@task.Name</option>
+                }
+            </InputSelect>
+
+            <button type="button" @onclick="AddCleaningTask">
+                Tilføj
+            </button>
+        </div>
+    </div>
+
+    <!-- Viser rengøringsopgaverne i servicepakken -->
+    <section class="selected-tasks">
+        @if (Package.CleaningTasks.Count > 0)
+        {
+            <h2>Rengøringsopgaver i pakken:</h2>
+            @foreach (CleaningTask task in Package.CleaningTasks)
+            {
+                <div class="item-row">
+                    <span>@task.Name</span>
+                    <button type="button"
+                            @onclick="() => RemoveCleaningTask(task)">
+                        Fjern
+                    </button>
+                </div>
+            }
+        }
+    </section>
+
+</EditForm>
+
+@if (!String.IsNullOrEmpty(savePackageMsg))
+{
+    <p class="success-message">@savePackageMsg</p>
+}
+
 
 @code {
+    // Servicepakken som komponenten skal arbejde med
+    [Parameter] public ServicePackage Package { get; set; } = new();
 
+    // Tilgængelige rengøringsopgaver fra den overordnede side
+    [Parameter] public List<CleaningTask> AvailableCleaningTasks { get; set; } = new();
+
+    // Fejlbesked ved hentning af rengøringsopgaver
+    [Parameter] public string ErrorMessage { get; set; } = "";
+
+    // Holder styr på det valgte Id fra dropdown
+    private int? selectedCleaningTaskId = null;
+
+    // Besked efter forsøg på at gemme servicepakken
+    private string savePackageMsg = "";
+
+
+    // Tilføjer en rengøringsopgave til servicepakken
+    private void AddCleaningTask()
+    {
+        if (selectedCleaningTaskId == null)
+        {
+            return;
+        }
+        // Finder det første match(eller null) blandt availableCleaningTasks, hvor .Id matcher selectedCleaningTaskId fra dropdown selection.
+        CleaningTask? selectedTask = AvailableCleaningTasks.FirstOrDefault(task => task.Id == selectedCleaningTaskId);
+        // Tilføjer task til den nye Servicepakke og fjerner det fra availableCleaningTasks
+        if (selectedTask != null)
+        {
+            Package.CleaningTasks.Add(selectedTask);
+            AvailableCleaningTasks.Remove(selectedTask);
+        }
+        // nulstiller brugerens valg
+        selectedCleaningTaskId = null;
+    }
+
+
+    // Fjerner en rengøringsopgave fra servicepakken og tilføjer den til listen af tilgængelige rengøringsopgaver
+    private void RemoveCleaningTask(CleaningTask task)
+    {
+        Package.CleaningTasks.Remove(task);
+        AvailableCleaningTasks.Add(task);
+    }
+
+
+    // Gemmer servicepakken i databasen
+    private async Task SavePackage()
+    {
+        // Nulstiller status besked
+        savePackageMsg = "";
+        // Undersøger om servicepakken er ny eller eksisterende - hvis Id er 0 er bruger ved at oprette ny pakke
+        bool isNewPackage = Package.Id == 0;
+
+        try
+        {
+            Package.Name = Package.Name.Trim();
+            HttpResponseMessage response;
+            if(isNewPackage)
+            {
+                // Opretter ny servicepakke med POST
+                response = await Http.PostAsJsonAsync("api/servicepackage", Package);
+            }
+            else
+            {
+                // Opdaterer eksisterende servicepakke med PUT
+                response = await Http.PutAsJsonAsync($"api/servicepackage/{Package.Id}", Package);
+            }
+
+            if (response.IsSuccessStatusCode)
+            {
+                // Hvis ny pakke oprettes 
+                if (isNewPackage)
+                {
+                    savePackageMsg = $"Servicepakken '{Package.Name}' blev oprettet.";
+
+                    // Returnerer rengøringsopgaverne til dropdown-listen
+                    foreach (CleaningTask task in Package.CleaningTasks)
+                    {
+                        AvailableCleaningTasks.Add(task);
+                    }
+
+                    // Nulstiller det eksisterende objekt [Parameter] og dropdown-valget
+                    Package.Id = 0;
+                    Package.Name = "";
+                    Package.CleaningTasks.Clear();
+                    selectedCleaningTaskId = null;
+                }
+                else
+                {
+                    savePackageMsg = $"Servicepakken '{Package.Name}' blev opdateret.";
+                }
+            }
+            else
+            {
+                savePackageMsg = "Servicepakken kunne ikke oprettes.";
+            }
+        }
+        catch
+        {
+            savePackageMsg = "Kunne ikke oprette forbindelse til serveren.";
+        }
+    }
 }

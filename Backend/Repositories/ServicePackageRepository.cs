@@ -74,9 +74,26 @@ namespace Backend.Repositories
             }
         }
 
+        /* Sletter en servicepakke i DB */
         public void Delete(int id)
         {
             _servicepackages.DeleteOne(package => package.Id == id);
+        }
+
+        /* Erstatter en servicepakke i DB via id og ny pakke */
+        public bool UpdateById(int id, ServicePackage servicePackage)
+        {
+            try
+            {
+                ReplaceOneResult result = _servicepackages.ReplaceOne(package => package.Id == id, servicePackage);
+                // undersøger om MongoDB fandt et dokument der matchede Id
+                return result.MatchedCount > 0;
+            }
+            catch (MongoException ex)
+            {
+                Console.WriteLine("MongoDB fejl: " + ex.Message);
+                return false;
+            }
         }
     }
 }

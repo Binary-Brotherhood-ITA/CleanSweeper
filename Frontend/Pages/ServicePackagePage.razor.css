@@ -85,6 +85,39 @@ button {
         cursor: not-allowed;
     }
 
+.edit-button {
+    color: #17675f;
+    background: #e6efec;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+    .edit-button:hover {
+        background: #c9e8df;
+    }
+.action-button {
+    background: #cce8df;
+    color: #17675f;
+    padding: 12px 20px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+    .action-button:hover {
+        background: #b7ddd0;
+    }
+.top-buttons,
+.bottom-buttons {
+    display: flex;
+    justify-content: flex-end;
+    margin: 15px 0;
+}
+
 /* Rengøringsopgaver */
 .item-row {
     display: flex;

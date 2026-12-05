@@ -121,3 +121,118 @@ code {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
     text-align: start;
 }
+
+.service-package-page {
+    padding: 20px 10px;
+    color: #193d46;
+    font-family: Arial, sans-serif;
+}
+
+/* Overskrifter og tekst */
+
+h1 {
+    font-size: 30px;
+    font-weight: 700;
+}
+
+h2 {
+    font-size: 20px;
+    font-weight: 600;
+    margin-top: 30px;
+}
+
+.subtitle,
+label {
+    font-size: 14px;
+    color: #54737a;
+}
+
+label {
+    font-weight: 600;
+}
+
+/* Formularens layout */
+
+.create-form {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.dropdown-section {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.dropdown-form {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+/* Blazor-inputkomponenter */
+
+.service-package-page ::deep input,
+.service-package-page ::deep select {
+    background: #edf3f1;
+    color: #193d46;
+    border: none;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 14px;
+    width: 50%;
+    box-sizing: border-box;
+}
+
+/* Knapper */
+button {
+    color: #17675f;
+    background: #e6efec;
+    border: none;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-right: 5px;
+}
+
+    button:hover:not(:disabled) {
+        background: #c9e8df;
+    }
+
+    button:disabled,
+    .service-package-page ::deep select:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+/* action-button så links ligner knapper */
+.action-button {
+    background: #cce8df;
+    color: #17675f;
+    padding: 12px 20px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+}
+.back-button {
+    display: inline-block;
+    background: #e6efec;
+    color: #17675f;
+    border: none;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    text-align: center;
+    min-width: 150px;
+}
+
+    .back-button:hover {
+        background: #c9e8df;
+    }

@@ -102,5 +102,38 @@ namespace Backend.Controllers
             spr.Delete(id);
             return Ok();
         }
+
+        /* HttpPut:
+         * Findet et dokument der matcher på id i DB
+         * Sikrer 
+         */
+
+        [HttpPut("{id}")]
+        public IActionResult UpdateById(int id, ServicePackage servicePackage)
+        {
+            // Kontrollerer om servicepakken eksisterer
+            ServicePackage? existingPackage = spr.GetById(id);
+            if (existingPackage == null)
+            {
+                return NotFound();
+            }
+            // Kontrollerer om ID fra request body(det objekt som bruger har trykket rediger på) matcher ID fra URL
+            // Det sikrer, at vi ikke ved en fejl opdaterer ét dokument med data, der tilhører et andet, hvis brugeren ændrer i URL'en
+            if (servicePackage.Id != id)
+            {
+                return BadRequest("Servicepakkens ID matcher ikke URL'ens ID.");
+            }
+
+            // Opdaterer servicepakken i databasen
+            bool updated = spr.UpdateById(id, servicePackage);
+            if (updated)
+            {
+                return Ok(servicePackage);
+            }
+            else
+            {
+                return StatusCode(500);
+            }
+        }
     }
 }
