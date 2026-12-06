@@ -144,6 +144,63 @@ namespace Backend.Repositories
                 return false;
             }
         }
+        // Starter assistentens arbejdsopgave
+        public bool StartWorkTask(int workTaskId, int assistantId)
+        {
+            try
+            {
+                UpdateResult result = _worktasks.UpdateOne(
+                    w => w.Id == workTaskId
+                         && w.AssignedToUserID == assistantId
+                         && w.Status == "Assigned",
+                    Builders<WorkTask>.Update
+                        .Set(w => w.StartedAt, DateTime.UtcNow)
+                        .Set(w => w.Status, "InProgress"));
+
+                if (result.ModifiedCount > 0)
+                {
+                    return true;
+                }
+                else
+                {
+                    return false;
+                }
+            }
+            catch (MongoException ex)
+            {
+                Console.WriteLine("MongoDB fejl: " + ex.Message);
+                return false;
+            }
+        }
+        // Afslutter assistentens arbejdsopgave
+        public bool CompleteWorkTask(int workTaskId, int assistantId)
+        {
+            try
+            {
+                UpdateResult result = _worktasks.UpdateOne(
+                    w => w.Id == workTaskId
+                         && w.AssignedToUserID == assistantId
+                         && w.Status == "InProgress"
+                         && w.StartedAt != null,
+                    Builders<WorkTask>.Update
+                        .Set(w => w.CompletedAt, DateTime.UtcNow)
+                        .Set(w => w.Status, "Completed"));
+
+                if (result.ModifiedCount > 0)
+                {
+                    return true;
+                }
+                else
+                {
+                    return false;
+                }
+            }
+            catch (MongoException ex)
+            {
+                Console.WriteLine("MongoDB fejl: " + ex.Message);
+                return false;
+            }
+        }
     }
     
 }
