@@ -1,11 +1,9 @@
-@inject HttpClient Http
-@* Formular til arbejdsopgaven *@
 
-<EditForm Model="@workTask"
-          OnValidSubmit="@SubmitWorkTask"
-          FormName="CreateWorkTask"
-          id="work-task-form"
-          @key="workTask">
+@inject HttpClient Http
+
+<!-- Formular til arbejdsopgaven -->
+
+<EditForm Model="@workTask" OnValidSubmit="@SubmitWorkTask" FormName="CreateWorkTask" id="work-task-form" @key="workTask">
 
     <DataAnnotationsValidator />
     <ValidationSummary />
@@ -15,19 +13,15 @@
         <div class="form-column">
 
             <label>1. Indtast adresse</label>
-            <InputText @bind-Value="workTask.Address"
-                       placeholder="Indtast adresse..." />
+            <InputText @bind-Value="workTask.Address" placeholder="Indtast adresse..." />
 
             <label>2. Indtast kontaktperson</label>
-            <InputText @bind-Value="workTask.ContactName"
-                       placeholder="Kontaktperson..." />
+            <InputText @bind-Value="workTask.ContactName" placeholder="Kontaktperson..." />
 
             <label>3. Indtast kontaktnummer</label>
-            <InputText @bind-Value="workTask.ContactPhone"
-                       placeholder="Kontaktnummer..." />
+            <InputText @bind-Value="workTask.ContactPhone" placeholder="Kontaktnummer..." />
 
-            <InputTextArea @bind-Value="workTask.WorkTaskNote"
-                           placeholder="Særlige forhold..." />
+            <InputTextArea @bind-Value="workTask.WorkTaskNote" placeholder="Særlige forhold..." />
 
         </div>
 
@@ -43,14 +37,11 @@
 </EditForm>
 
 
-@* Formular til lokaler og rengøringsopgaver *@
+<!-- Formular til lokaler og rengøringsopgaver -->
 
 <h2>4. Tilknyt lokaler og rengøringsopgaver</h2>
 
-<EditForm Model="@room"
-          OnValidSubmit="@AddRoom"
-          FormName="CreateRoom"
-          @key="room">
+<EditForm Model="@room" OnValidSubmit="@AddRoom" FormName="CreateRoom" @key="room">
 
     <DataAnnotationsValidator />
     <ValidationSummary />
@@ -59,14 +50,11 @@
 
         <div class="form-column">
 
-            <InputText @bind-Value="room.Name"
-                       placeholder="Indtast navn på lokale..." />
+            <InputText @bind-Value="room.Name" placeholder="Indtast navn på lokale..." />
 
-            <InputText @bind-Value="room.Type"
-                       placeholder="Indtast type af lokale..." />
+            <InputText @bind-Value="room.Type" placeholder="Indtast type af lokale..." />
 
-            <InputTextArea @bind-Value="room.RoomNote"
-                           placeholder="Særlige forhold i lokalet..." />
+            <InputTextArea @bind-Value="room.RoomNote" placeholder="Særlige forhold i lokalet..." />
 
             <label>Valgte rengøringsopgaver:</label>
 
@@ -76,8 +64,7 @@
 
                     <span>@task.Name</span>
 
-                    <button type="button"
-                            @onclick="() => RemoveCleaningTask(task)">
+                    <button type="button" @onclick="() => RemoveCleaningTask(task)">
                         Fjern
                     </button>
 
@@ -92,8 +79,55 @@
 
         <div class="form-column">
 
+            <!-- Valg af servicepakker -->
+
             <label>Servicepakker</label>
-            <p class="subtitle">Kommer senere</p>
+
+            <div class="item-row">
+
+                <InputSelect @bind-Value="selectedPackageId">
+
+                    <option value="0">
+                        Vælg servicepakke
+                    </option>
+
+                    @foreach (ServicePackage package in servicePackages)
+                    {
+                        <option value="@package.Id">
+                            @package.Name
+                        </option>
+                    }
+
+                </InputSelect>
+
+                <button type="button" @onclick="AddServicePackage">
+                    Tilføj
+                </button>
+
+            </div>
+
+            <!-- Viser indholdet af den valgte servicepakke -->
+
+            @if (selectedPackageId != 0)
+            {
+                ServicePackage? package = GetSelectedServicePackage();
+
+                if (package != null)
+                {
+                    <div class="room-card">
+
+                        <label>Pakken indeholder:</label>
+
+                        @foreach (CleaningTask task in package.CleaningTasks)
+                        {
+                            <div>@task.Name</div>
+                        }
+
+                    </div>
+                }
+            }
+
+            <!-- Valg af enkelte rengøringsopgaver -->
 
             <label>Rengøringsopgaver</label>
 
@@ -107,8 +141,7 @@
 
                     @foreach (CleaningTask task in cleaningTasks)
                     {
-                        <option value="@task.Id">
-                            @task.Name
+                        <option value="@task.Id"> @task.Name
                         </option>
                     }
 
@@ -127,7 +160,7 @@
 </EditForm>
 
 
-@* Oversigt over formularens tilføjede lokaler *@
+<!-- Oversigt over formularens tilføjede lokaler -->
 
 <h2>Tilføjede lokaler</h2>
 
@@ -139,8 +172,7 @@
 
             <strong>@item.Name - @item.Type</strong>
 
-            <button type="button"
-                    @onclick="() => RemoveRoom(item)">
+            <button type="button" @onclick="() => RemoveRoom(item)">
                 Fjern
             </button>
 
@@ -154,7 +186,11 @@
     </div>
 }
 
+<!-- Statusbesked -->
+
 <p class="message">@message</p>
+
+<!-- Knapper til at annullere eller gemme arbejdsopgaven -->
 
 <div class="bottom-buttons">
 
@@ -171,13 +207,13 @@
 
 @code {
 
-// Liste med rengøringsopgaver fra databasen
+    // Lister med rengøringsopgaver og servicepakker fra databasen
     private List<CleaningTask> cleaningTasks = new();
+    private List<ServicePackage> servicePackages = new();
 
     // Modtager sidens gemmemetode
     [Parameter]
-    public Func<WorkTask, List<Room>, Task<bool>> OnSaveWorkTask
-        { get; set; } = default!;
+    public Func<WorkTask, List<Room>, Task<bool>> OnSaveWorkTask { get; set; } = default!;
 
 
     // Formularens variabler
@@ -187,23 +223,25 @@
     private List<Room> rooms = new List<Room>();
 
     private int selectedTaskId = 0;
+    private int selectedPackageId = 0;
     private string message = "";
 
-    
-    // Henter rengøringsopgaver ved indlæsning af formularen
+
+    // Henter rengøringsopgaver og servicepakker ved indlæsning
     protected override async Task OnInitializedAsync()
     {
         await GetCleaningTasks();
+        await GetServicePackages();
     }
 
-// Henter rengøringsopgaver fra backend
+
+    // Henter rengøringsopgaver fra backend
     private async Task GetCleaningTasks()
     {
         try
         {
             List<CleaningTask>? tasks =
-                await Http.GetFromJsonAsync<List<CleaningTask>>(
-                    "api/cleaningtask");
+                await Http.GetFromJsonAsync<List<CleaningTask>>("api/cleaningtask");
 
             if (tasks != null)
             {
@@ -215,43 +253,64 @@
             message = "Kunne ikke hente rengøringsopgaver.";
         }
     }
-    
 
-    // Tilføjer en rengøringsopgave til lokalet
-    private void AddCleaningTask()
+
+    // Henter servicepakker fra backend
+    private async Task GetServicePackages()
     {
-        if (selectedTaskId == 0)
+        try
         {
-            return;
+            servicePackages =
+                await Http.GetFromJsonAsync<List<ServicePackage>>("api/servicepackage") ?? new();
         }
-
-        CleaningTask? selectedTask = null;
-
-        foreach (CleaningTask task in cleaningTasks)        
+        catch
         {
-            if (task.Id == selectedTaskId)
+            message = "Kunne ikke hente servicepakker.";
+        }
+    }
+
+
+    // Finder den valgte servicepakke
+    private ServicePackage? GetSelectedServicePackage()
+    {
+        foreach (ServicePackage package in servicePackages)
+        {
+            if (package.Id == selectedPackageId)
             {
-                selectedTask = task;
-                break;
+                return package;
             }
         }
 
-        if (selectedTask == null)
+        return null;
+    }
+
+
+    // Finder en rengøringsopgave i kataloget
+    private CleaningTask? FindCleaningTask(int id)
+    {
+        foreach (CleaningTask task in cleaningTasks)
         {
-            return;
+            if (task.Id == id)
+            {
+                return task;
+            }
         }
 
-        // Undgår at tilføje samme rengøringsopgave flere gange
+        return null;
+    }
+
+
+    // Tilføjer en kopi af rengøringsopgaven uden dubletter
+    private bool AddTaskToRoom(CleaningTask selectedTask)
+    {
         foreach (CleaningTask task in room.CleaningTasks)
         {
             if (task.Id == selectedTask.Id)
             {
-                message = "Rengøringsopgaven er allerede tilføjet.";
-                return;
+                return false;
             }
         }
 
-        // Opretter en kopi af rengøringsopgaven
         CleaningTask newTask = new CleaningTask();
 
         newTask.Id = selectedTask.Id;
@@ -259,8 +318,82 @@
 
         room.CleaningTasks.Add(newTask);
 
+        return true;
+    }
+
+
+    // Tilføjer en enkelt rengøringsopgave til lokalet
+    private void AddCleaningTask()
+    {
+        if (selectedTaskId == 0)
+        {
+            return;
+        }
+
+        CleaningTask? selectedTask = FindCleaningTask(selectedTaskId);
+
+        if (selectedTask == null)
+        {
+            return;
+        }
+
+        if (AddTaskToRoom(selectedTask) == false)
+        {
+            message = "Rengøringsopgaven er allerede tilføjet.";
+            return;
+        }
+
         selectedTaskId = 0;
         message = "";
+    }
+
+
+    // Tilføjer servicepakkens rengøringsopgaver til lokalet
+    private void AddServicePackage()
+    {
+        ServicePackage? package = GetSelectedServicePackage();
+
+        if (package == null)
+        {
+            return;
+        }
+
+        if (package.CleaningTasks.Count == 0)
+        {
+            message = "Servicepakken indeholder ingen rengøringsopgaver.";
+            return;
+        }
+
+        List<CleaningTask> checkedTasks = new();
+
+        // Kontrollerer alle pakkens rengøringsopgaver
+        foreach (CleaningTask task in package.CleaningTasks)
+        {
+            CleaningTask? catalogTask = FindCleaningTask(task.Id);
+
+            if (catalogTask == null)
+            {
+                message = "Servicepakken indeholder en slettet rengøringsopgave.";
+                return;
+            }
+
+            if (catalogTask.Name != task.Name)
+            {
+                message = "Servicepakken indeholder en ændret rengøringsopgave.";
+                return;
+            }
+
+            checkedTasks.Add(catalogTask);
+        }
+
+        // Tilføjer de kontrollerede rengøringsopgaver uden dubletter
+        foreach (CleaningTask task in checkedTasks)
+        {
+            AddTaskToRoom(task);
+        }
+
+        selectedPackageId = 0;
+        message = "Servicepakken er tilføjet.";
     }
 
 
@@ -277,7 +410,9 @@
         rooms.Add(room);
 
         room = new Room();
+
         selectedTaskId = 0;
+        selectedPackageId = 0;
 
         message = "Lokalet er tilføjet.";
     }
@@ -314,6 +449,11 @@
         }
 
         if (selectedTaskId != 0)
+        {
+            return true;
+        }
+
+        if (selectedPackageId != 0)
         {
             return true;
         }
@@ -357,6 +497,8 @@
         rooms.Clear();
 
         selectedTaskId = 0;
+        selectedPackageId = 0;
+
         message = "";
     }
 }
