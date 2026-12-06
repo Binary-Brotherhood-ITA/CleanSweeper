@@ -265,7 +265,8 @@ else
 
         foreach (WorkTask task in workTasks)
         {
-            if (task.AssignedToUserID == assistantId)
+            if (task.AssignedToUserID == assistantId &&
+                task.Status != "Cancelled")
             {
                 if (task.PlannedStartTime != null)
                 {

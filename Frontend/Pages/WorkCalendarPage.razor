@@ -391,14 +391,15 @@
 
     /* GetWeeklyWorkTime():
      * 1. Henter alle arbejdsopgaver i den viste uge.
-     * 2. Summerer den estimerede arbejdstid i minutter.
-     * 3. Returnerer den samlede arbejdstid.
+     * 2. Frasorterer annullerede arbejdsopgaver.
+     * 3. Summerer den estimerede arbejdstid i minutter.
+     * 4. Returnerer den samlede arbejdstid.
      */
     private int GetWeeklyWorkTime()
     {
-        return GetWeeklyWorkTasks().Sum(workTask =>
-            workTask.EstWorkTime ?? 0
-        );
+        return GetWeeklyWorkTasks()
+            .Where(workTask => workTask.Status != "Cancelled")
+            .Sum(workTask => workTask.EstWorkTime ?? 0);
     }
 
     /* GetAssistants():
