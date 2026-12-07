@@ -11,18 +11,15 @@ namespace Backend.Controllers
     public class WorkTaskController : ControllerBase
     {
         private readonly WorkTaskRepository wtr;
-        private readonly CleaningTaskRepository ctr;
         private readonly UserAccountRepository uar;
 
         
         // Constructor
         public WorkTaskController(
             WorkTaskRepository workTaskRepository,
-            CleaningTaskRepository cleaningTaskRepository,
             UserAccountRepository userAccountRepository)
         {
             wtr = workTaskRepository;
-            ctr = cleaningTaskRepository;
             uar = userAccountRepository;
         }
         
@@ -52,10 +49,8 @@ namespace Backend.Controllers
 
         // Opretter arbejdsopgaven og dens lokaler
         [HttpPost]
-        public IActionResult CreateWorkTask(
-            CreateWorkTaskRequest request)
+        public IActionResult CreateWorkTask(CreateWorkTaskRequest request)
         {
-            // Kontrollerer rengøringsopgaverne i hvert lokale
             foreach (Room room in request.Rooms)
             {
                 if (room == null)
@@ -63,7 +58,7 @@ namespace Backend.Controllers
                     return BadRequest("Ugyldigt lokale.");
                 }
 
-                List<CleaningTask> checkedTasks = new();
+                List<int> taskIds = new();
 
                 foreach (CleaningTask task in room.CleaningTasks)
                 {
@@ -72,43 +67,16 @@ namespace Backend.Controllers
                         return BadRequest("Ugyldig rengøringsopgave.");
                     }
 
-                    // Finder rengøringsopgaven i kataloget
-                    CleaningTask? cleaningTask =
-                        ctr.GetById(task.Id);
-
-                    if (cleaningTask == null)
+                    if (taskIds.Contains(task.Id))
                     {
-                        return BadRequest(
-                            "Rengøringsopgaven findes ikke.");
+                        return BadRequest("Rengøringsopgaven er allerede tilføjet.");
                     }
 
-                    if (cleaningTask.Name != task.Name)
-                    {
-                        return BadRequest(
-                            "Rengøringsopgaven er ændret.");
-                    }
-
-                    // Kontrollerer om opgaven allerede er tilføjet
-                    foreach (CleaningTask checkedTask in checkedTasks)
-                    {
-                        if (checkedTask.Id == task.Id)
-                        {
-                            return BadRequest(
-                                "Rengøringsopgaven er allerede tilføjet.");
-                        }
-                    }
-
-                    checkedTasks.Add(cleaningTask);
+                    taskIds.Add(task.Id);
                 }
-
-                // Bevarer embedding af rengøringsopgaver
-                room.CleaningTasks = checkedTasks;
             }
 
-            // Gemmer arbejdsopgaven og alle lokaler samlet
-            WorkTask? created = wtr.CreateWorkTask(
-                request.WorkTask,
-                request.Rooms);
+            WorkTask? created = wtr.CreateWorkTask(request.WorkTask, request.Rooms);
 
             if (created != null)
             {
@@ -136,8 +104,7 @@ namespace Backend.Controllers
                 return BadRequest("Arbejdsopgaven er allerede tildelt eller afsluttet.");
             }
 
-            UserAccount? assistant =
-                uar.GetUserAccountByUserID(request.AssistantId);
+            UserAccount? assistant = uar.GetUserAccountByUserID(request.AssistantId);
 
             if (assistant == null)
             {
@@ -161,10 +128,7 @@ namespace Backend.Controllers
                 return BadRequest("Starttidspunktet må ikke ligge i fortiden.");
             }
 
-            bool assigned = wtr.AssignWorkTask(
-                id,
-                request.AssistantId,
-                plannedStartTime.ToUniversalTime());
+            bool assigned = wtr.AssignWorkTask(id, request.AssistantId, plannedStartTime.ToUniversalTime());
 
             if (assigned)
             {
@@ -204,8 +168,7 @@ namespace Backend.Controllers
         [HttpPut("{id}/complete")]
         public IActionResult CompleteWorkTask(int id, WorkTaskActionRequest request)
         {
-            IActionResult? error = ValidateWorkTask(
-                id, request.AssistantId, "InProgress");
+            IActionResult? error = ValidateWorkTask(id, request.AssistantId, "InProgress");
 
             if (error != null)
             {
@@ -225,8 +188,7 @@ namespace Backend.Controllers
         }
         
         // Kontrollerer arbejdsopgaven og assistentens konto
-        private IActionResult? ValidateWorkTask(
-            int id, int assistantId, string requiredStatus)
+        private IActionResult? ValidateWorkTask(int id, int assistantId, string requiredStatus)
         {
             WorkTask? workTask = wtr.GetWorkTaskByID(id);
 
@@ -235,8 +197,7 @@ namespace Backend.Controllers
                 return NotFound("Arbejdsopgaven findes ikke.");
             }
 
-            UserAccount? assistant =
-                uar.GetUserAccountByUserID(assistantId);
+            UserAccount? assistant = uar.GetUserAccountByUserID(assistantId);
 
             if (assistant == null)
             {
