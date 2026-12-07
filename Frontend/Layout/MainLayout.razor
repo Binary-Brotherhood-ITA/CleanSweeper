@@ -1,6 +1,5 @@
 ﻿@inherits LayoutComponentBase
 @inject LoginService login
-@inject NavigationManager nav
 
 <div class="page">
     <div class="sidebar">
@@ -11,11 +10,8 @@
         <div class="top-row px-4">
             @if (!string.IsNullOrEmpty(loggedInAs))
             {
-                <span class="me-3">Logget ind som: @loggedInAs</span>
+                <span class="me-3">Logget ind som: @loggedInAs · @userRole</span>
             }
-            <button class="btn btn-primary" @onclick="OnClickLogout">
-                Log ud
-            </button>
         </div>
 
         <article class="content px-4">
@@ -24,28 +20,18 @@
     </main>
 </div>
 
+<!-- Håndterer oplysninger om den indloggede bruger -->
 @code {
     // string til at vise fornavn på den bruger, som er logget ind
     public string loggedInAs = "";
     public string? userRole = "";
 
     /* OnInitializedAsync():
-     * Når siden indlæses hentes brugerens fornavn
+     * Når siden indlæses hentes brugerens fornavn og rolle
      */
     protected override async Task OnInitializedAsync()
     {
         loggedInAs = await login.GetFirstName();
         userRole = await login.GetUserRole();
     }
-
-    /* OnClickLogout():
-     * Kalder LoginService.Logout
-     * Navigerer til LoginPage
-     */
-    private async Task OnClickLogout()
-    {
-        await login.Logout();
-        nav.NavigateTo("/");
-    }
-
 }

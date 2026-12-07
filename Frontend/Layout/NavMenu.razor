@@ -1,90 +1,73 @@
 ﻿@inject LoginService login
+@inject NavigationManager nav
 
-<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="">CleanSweeper</a>
-        <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-    </div>
-</div>
+<div class="side-menu">
 
-<div class="@NavMenuCssClass nav-scrollable" @onclick="ToggleNavMenu">
-    <nav class="nav flex-column">
+    <h2 class="logo">CleanSweeper</h2>
 
-    @if(userRole == "Admin")
+    <nav class="menu-links">
+
+        @if (userRole == "Admin")
         {
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="/useradmin" Match="NavLinkMatch.All">
-                    <img src="icons/user.svg" class="nav-menu-icon" alt="" />
-                    Brugeradministration
-                </NavLink>
-            </div>
+            <NavLink class="menu-link" href="/useradmin">
+                Brugeroversigt
+            </NavLink>
         }
-        @if(userRole == "Manager")
+        else if (userRole == "Manager")
         {
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="/dashboard" Match="NavLinkMatch.All">
-                    <img src="icons/layout-dashboard.svg" class="nav-menu-icon" alt="" />
-                    Dashboard
-                </NavLink>
-            </div>
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="cleaningtask">
-                    <img src="icons/mop-sparkles.svg" class="nav-menu-icon" alt="" />
-                    Rengøringsopgaver
-                </NavLink>
-            </div>
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="servicepackage">
-                    <img src="icons/square-sparkles.svg" class="nav-menu-icon" alt="" />
-                    Servicepakker
-                </NavLink>
-            </div>
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="worktask">
-                    <img src="icons/clipboard-check.svg" class="nav-menu-icon" alt="" />
-                    Arbejdsopgaver
-                </NavLink>
-            </div>
+            <NavLink class="menu-link" href="/dashboard">
+                Dashboard
+            </NavLink>
+
+            <NavLink class="menu-link" href="/cleaningtask">
+                Rengøringsopgaver
+            </NavLink>
+
+            <NavLink class="menu-link" href="/servicepackage">
+                Servicepakker
+            </NavLink>
+
+            <NavLink class="menu-link" href="/worktask">
+                Arbejdsopgaver
+            </NavLink>
+
+            <NavLink class="menu-link" href="/workcalendar">
+                Kalender
+            </NavLink>
+
+            <NavLink class="menu-link" href="/history">
+                Historik
+            </NavLink>
         }
-        @if (userRole == "Manager" || userRole == "Assistant")
+        else if (userRole == "Assistant")
         {
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="workcalendar">
-                    <img src="icons/calendar-days.svg" class="nav-menu-icon" alt="" />
-                    Kalender
-                </NavLink>
-            </div>
+            <NavLink class="menu-link" href="/workcalendar">
+                Kalender
+            </NavLink>
         }
-        @if (userRole == "Manager")
-        {
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="history">
-                    <img src="icons/history.svg" class="nav-menu-icon" alt="" />
-                    Historik
-                </NavLink>
-            </div>
-        }
+
     </nav>
+
+    <button class="logout-button" @onclick="OnClickLogout">
+        Log ud
+    </button>
+
 </div>
 
+<!-- Håndterer brugerens rolle og logud -->
 @code {
-    private bool collapseNavMenu = true;
-
-    private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
-
     private string? userRole;
 
-    // Henter brugerns rolle via LoginService
+    // Henter brugerens rolle
     protected override async Task OnInitializedAsync()
     {
         userRole = await login.GetUserRole();
     }
 
-    private void ToggleNavMenu()
+    // Logger brugeren ud og navigerer til login
+    private async Task OnClickLogout()
     {
-        collapseNavMenu = !collapseNavMenu;
+        await login.Logout();
+        nav.NavigateTo("/");
     }
-
 }
