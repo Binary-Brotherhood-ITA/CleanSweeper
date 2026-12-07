@@ -50,11 +50,18 @@
         @if (userRole == "Assistant" ||
              (userRole == "Manager" && selectedAssistantID != null))
         {
-            // Gemmer den ugentlige arbejdstid
-            int weeklyWorkTime = GetWeeklyWorkTime();
+            // Gemmer arbejdsopgaverne for ugen og den valgte dato
+            List<WorkTask> weeklyWorkTasks = GetWeeklyWorkTasks();
+            List<WorkTask> dailyWorkTasks = GetDailyWorkTasks();
 
-            // Gemmer arbejdsopgaverne for den valgte periode
-            List<WorkTask> displayedWorkTasks = GetDisplayedWorkTasks();
+            // Beregner den ugentlige arbejdstid
+            int weeklyWorkTime = GetWeeklyWorkTime(weeklyWorkTasks);
+
+            // Gemmer arbejdsopgaverne for den valgte visning
+            List<WorkTask> displayedWorkTasks = GetDisplayedWorkTasks(weeklyWorkTasks, dailyWorkTasks);
+            
+            // Gemmer startdatoen for den valgte uge
+            DateTime startOfWeek = GetStartOfWeek();
 
             <label>Vælg dato:</label>
 
@@ -96,7 +103,7 @@
             <div class="calendar-statistics">
 
                 <div class="stat-card">
-                    <h3>@GetWeeklyWorkTasks().Count</h3>
+                    <h3>@weeklyWorkTasks.Count</h3>
                     <p>Arbejdsopgaver i denne uge</p>
                 </div>
 
@@ -109,7 +116,7 @@
                 </div>
 
                 <div class="stat-card">
-                    <h3>@GetDailyWorkTasks().Count</h3>
+                    <h3>@dailyWorkTasks.Count</h3>
                     <p>Arbejdsopgaver på valgt dato</p>
                 </div>
 
@@ -357,16 +364,16 @@
     }
 
     /* NextWeek():
-    * Flytter den valgte dato syv dage frem.
-    */
+     * Flytter den valgte dato syv dage frem.
+     */
     private void NextWeek()
     {
         selectedDate = selectedDate.AddDays(7);
     }
 
     /* CurrentWeek():
-    * Nulstiller den valgte dato til dags dato.
-    */
+     * Nulstiller den valgte dato til dags dato.
+     */
     private void CurrentWeek()
     {
         selectedDate = DateTime.Today;
@@ -390,14 +397,13 @@
     }
 
     /* GetWeeklyWorkTime():
-     * 1. Henter alle arbejdsopgaver i den viste uge.
+     * 1. Modtager arbejdsopgaverne for den viste uge.
      * 2. Frasorterer annullerede arbejdsopgaver.
-     * 3. Summerer den estimerede arbejdstid i minutter.
-     * 4. Returnerer den samlede arbejdstid.
+     * 3. Returnerer den samlede estimerede arbejdstid i minutter.
      */
-    private int GetWeeklyWorkTime()
+    private int GetWeeklyWorkTime(List<WorkTask> weeklyWorkTasks)
     {
-        return GetWeeklyWorkTasks()
+        return weeklyWorkTasks
             .Where(workTask => workTask.Status != "Cancelled")
             .Sum(workTask => workTask.EstWorkTime ?? 0);
     }
@@ -409,8 +415,7 @@
      */
     private async Task GetAssistants()
     {
-        List<LoginResponse> accounts =
-            await Http.GetFromJsonAsync<List<LoginResponse>>(
+        List<LoginResponse> accounts = await Http.GetFromJsonAsync<List<LoginResponse>>(
                 "api/user/accounts") ?? new List<LoginResponse>();
 
         assistants = accounts.Where(account =>
@@ -420,9 +425,9 @@
     }
 
     /* GetStatusText():
- * Oversætter arbejdsopgavens status til dansk.
- * Ændrer ikke den oprindelige værdi i databasen.
- */
+     * Oversætter arbejdsopgavens status til dansk.
+     * Ændrer ikke den oprindelige værdi i databasen.
+     */
     private string GetStatusText(string status)
     {
         switch (status)
@@ -455,8 +460,7 @@
      */
     private string GetEstimatedEndTime(WorkTask workTask)
     {
-        if (workTask.PlannedStartTime == null ||
-            workTask.EstWorkTime == null)
+        if (workTask.PlannedStartTime == null || workTask.EstWorkTime == null)
         {
             return "Ikke angivet";
         }
@@ -468,20 +472,20 @@
     }
     
     /* GetDisplayedWorkTasks():
-     * 1. Kontrollerer, hvilken kalendervisning der er valgt.
-     * 2. Henter arbejdsopgaver for hele ugen eller den valgte dato.
-     * 3. Sorterer arbejdsopgaverne efter planlagt starttidspunkt.
+     * 1. Modtager arbejdsopgaverne for ugen og den valgte dato.
+     * 2. Kontrollerer, hvilken kalendervisning der er valgt.
+     * 3. Returnerer arbejdsopgaverne sorteret efter starttidspunkt.
      */
-    private List<WorkTask> GetDisplayedWorkTasks()
+    private List<WorkTask> GetDisplayedWorkTasks(List<WorkTask> weeklyWorkTasks, List<WorkTask> dailyWorkTasks)
     {
         if (showWholeWeek)
         {
-            return GetWeeklyWorkTasks()
+            return weeklyWorkTasks
                 .OrderBy(workTask => workTask.PlannedStartTime)
                 .ToList();
         }
 
-        return GetDailyWorkTasks()
+        return dailyWorkTasks
             .OrderBy(workTask => workTask.PlannedStartTime)
             .ToList();
     }

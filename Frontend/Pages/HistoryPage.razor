@@ -19,7 +19,7 @@
 
         <div class="history-filters">
 
-            @* Søgefelt til filtrering af arbejdsopgaver (US-33) *@
+            <!-- Søgefelt til filtrering af arbejdsopgaver (US-33) --> 
             <div class="filter-group">
                 <label for="history-search">Søg efter adresse eller assistent</label>
                 <input id="history-search"
@@ -29,15 +29,15 @@
                        @bind:event="oninput"/>
             </div>
 
-            @* Filtrering efter afslutningsdato (US-33) *@
+            <!-- Filtrering efter afslutningsdato (US-33) -->
             <div class="filter-group">
                 <label for="history-date">Afslutningsdato</label>
                 <input id="history-date"
                        type="date"
                        @bind="selectedDate"/>
             </div>
-
-            @* Nulstiller søgefelt og datofilter *@
+            
+            <!-- Nulstiller søgefelt og datofilter -->
             <button type="button"
                     class="reset-button"
                     @onclick="ResetFilters">
@@ -45,8 +45,8 @@
             </button>
 
         </div>
-
-        @* Statistikkort for afsluttede arbejdsopgaver *@
+        
+        <!-- Statistikkort for afsluttede arbejdsopgaver -->
         <div class="history-statistics">
 
             <div class="stat-card">
@@ -60,8 +60,8 @@
             </div>
 
         </div>
-
-        @* Viser indlæsning, fejlbesked eller arbejdsopgaver *@
+        
+        <!-- Viser indlæsning, fejlbesked eller arbejdsopgaver -->
         @if (isLoading)
         {
             <div class="history-message loading-message">
@@ -97,7 +97,7 @@
                     </thead>
 
                     <tbody>
-                    @* Gennemgår alle afsluttede arbejdsopgaver *@
+                    <!-- Gennemgår de filtrerede arbejdsopgaver -->
                     @foreach (WorkTask workTask in filteredWorkTasks)
                     {
                         <tr>

@@ -150,7 +150,7 @@
     font-size: 14px;
 }
 
-/* Fremhæver arbejdsopgavens adresse */
+/* Fremhæver arbejdsopgavens dato */
 .calendar-table td:first-child {
     font-weight: 600;
 }
