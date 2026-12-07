@@ -1,7 +1,6 @@
 ﻿@page "/worktask/create"
 @using Frontend.Components.Shared
 
-@inject HttpClient Http
 @inject LoginService login
 
 <PageTitle>Opret arbejdsopgave</PageTitle>
@@ -20,10 +19,10 @@
             Sammensæt en arbejdsopgave med adresse,
             lokaler og rengøringsopgaver
         </p>
-        
+
+        <!-- Formular til oprettelse af arbejdsopgaver -->
+
         <WorkTaskForm />
-        
-        <p class="message">@message</p>
 
     </div>
 }
@@ -34,7 +33,6 @@ else
 
 @code {
     private bool isAuthorized = false;
-    private string message = "";
 
     // Kontrollerer om brugeren har adgang til siden
     protected override async Task OnInitializedAsync()
@@ -48,43 +46,5 @@ else
         {
             isAuthorized = true;
         }
-    }
-
-    // Gemmer arbejdsopgaven og dens lokaler
-    private async Task<bool> SaveWorkTask(
-        WorkTask workTask, List<Room> rooms)
-    {
-        if (isAuthorized == false)
-        {
-            return false;
-        }
-
-        try
-        {
-            workTask.CreatedByUserID = await login.GetUserId();
-
-            HttpResponseMessage response =
-                await Http.PostAsJsonAsync("api/worktask", new
-                {
-                    WorkTask = workTask,
-                    Rooms = rooms
-                });
-
-            if (response.IsSuccessStatusCode)
-            {
-                message = "Arbejdsopgaven er oprettet!";
-                StateHasChanged();
-                return true;
-            }
-
-            message = "Arbejdsopgaven kunne ikke gemmes.";
-        }
-        catch
-        {
-            message = "Kunne ikke få svar fra serveren.";
-        }
-
-        StateHasChanged();
-        return false;
     }
 }

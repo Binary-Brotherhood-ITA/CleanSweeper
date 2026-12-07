@@ -1,5 +1,5 @@
-
 @inject HttpClient Http
+@inject LoginService login
 
 <!-- Formular til arbejdsopgaven -->
 
@@ -210,11 +210,6 @@
     // Lister med rengøringsopgaver og servicepakker fra databasen
     private List<CleaningTask> cleaningTasks = new();
     private List<ServicePackage> servicePackages = new();
-
-    // Modtager sidens gemmemetode
-    [Parameter]
-    public Func<WorkTask, List<Room>, Task<bool>> OnSaveWorkTask { get; set; } = default!;
-
 
     // Formularens variabler
     private WorkTask workTask = new WorkTask();
@@ -462,7 +457,7 @@
     }
 
 
-    // Sender formularens oplysninger til siden
+    // Gemmer arbejdsopgaven og dens lokaler
     private async Task SubmitWorkTask()
     {
         if (rooms.Count == 0)
@@ -477,13 +472,29 @@
             return;
         }
 
-        message = "";
-
-        bool saved = await OnSaveWorkTask(workTask, rooms);
-
-        if (saved)
+        try
         {
-            ResetForm();
+            workTask.CreatedByUserID = await login.GetUserId();
+
+            HttpResponseMessage response = await Http.PostAsJsonAsync("api/worktask", new
+                {
+                    WorkTask = workTask,
+                    Rooms = rooms
+                });
+
+            if (response.IsSuccessStatusCode)
+            {
+                ResetForm();
+                message = "Arbejdsopgaven er oprettet!";
+            }
+            else
+            {
+                message = "Arbejdsopgaven kunne ikke gemmes.";
+            }
+        }
+        catch
+        {
+            message = "Kunne ikke få svar fra serveren.";
         }
     }
 
