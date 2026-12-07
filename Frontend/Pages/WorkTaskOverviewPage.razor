@@ -69,7 +69,7 @@
                                     <p>Note: @task.WorkTaskNote</p>
                                     <p>Estimeret tid: @task.EstWorkTime min.</p>
 
-                                    @foreach (Room room in rooms)
+                                    @foreach (Room room in task.Rooms)
                                     {
                                         <h3>@room.Name - @room.Type</h3>
 
@@ -111,8 +111,7 @@ else
 @code {
     private List<WorkTask> workTasks = new();
     private List<User> users = new();
-    private List<Room> rooms = new();
-
+    
     private int? selectedTaskId;
     private bool isAuthorized = false;
     private string message = "";
@@ -214,33 +213,16 @@ else
         return status;
     }
 
-    // Viser arbejdsopgavens tilhørende lokaler
-    private async Task ShowDetails(int id)
+    // Åbner eller lukker arbejdsopgavens info
+    private void ShowDetails(int id)
     {
         if (selectedTaskId == id)
         {
             selectedTaskId = null;
-            rooms.Clear();
-            return;
         }
-
-        selectedTaskId = id;
-        rooms.Clear();
-
-        try
+        else
         {
-            List<Room> result =
-                await Http.GetFromJsonAsync<List<Room>>(
-                    $"api/room/worktask/{id}") ?? new();
-
-            if (selectedTaskId == id)
-            {
-                rooms = result;
-            }
-        }
-        catch
-        {
-            message = "Kunne ikke hente lokaler.";
+            selectedTaskId = id;
         }
     }
 }

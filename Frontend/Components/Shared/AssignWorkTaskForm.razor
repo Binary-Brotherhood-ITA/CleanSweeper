@@ -13,7 +13,7 @@
 
     <label>Lokaler:</label>
 
-    @foreach (Room room in Rooms)
+    @foreach (Room room in CurrentWorkTask.Rooms)
     {
         <div>@room.Name - @room.Type</div>
     }
@@ -22,9 +22,7 @@
 
     @if (CurrentWorkTask.Status == "Unassigned")
     {
-        <EditForm Model="@assignment"
-                  OnValidSubmit="@AssignWorkTask"
-                  FormName="AssignWorkTask">
+        <EditForm Model="@assignment" OnValidSubmit="@AssignWorkTask" FormName="AssignWorkTask">
 
             <DataAnnotationsValidator />
 
@@ -42,8 +40,7 @@
 
                     <label>Starttidspunkt</label>
 
-                    <InputDate Type="InputDateType.Time"
-                               @bind-Value="assignment.StartTime" />
+                    <InputDate Type="InputDateType.Time" @bind-Value="assignment.StartTime" />
 
                 </div>
 
@@ -186,10 +183,7 @@ else
     // Modtager arbejdsopgaven fra siden
     [Parameter]
     public WorkTask CurrentWorkTask { get; set; } = new();
-
-    // Modtager lokaler fra siden
-    [Parameter]
-    public List<Room> Rooms { get; set; } = new();
+   
 
     // Modtager aktive assistenter fra siden
     [Parameter]
