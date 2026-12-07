@@ -1,79 +1,93 @@
 ﻿@using Core
 @inject HttpClient Http
 
-<EditForm Model="Package" OnValidSubmit="SavePackage" FormName="CreateServicePackage">
-    <DataAnnotationsValidator />
-    
-    <!-- Tilbage knap-->
-    <div class="create-form">
-        <a href="/servicepackage" class="action-button">
-            Tilbage
-        </a>
-    </div>
+<div class="service-package-form">
+    <EditForm Model="Package" OnValidSubmit="SavePackage" FormName="CreateServicePackage">
+        <DataAnnotationsValidator />
 
-    <!-- Gem-knap -->
-    <div class="create-form">
-        <button type="submit" class="save-button">
-            Gem pakke
-        </button>
-    </div>
-
-    <!-- Navn på servicepakken -->
-    <label for="packageName">Pakkenavn</label>
-    <div class="create-form">
-        <InputText id="packageName" @bind-Value="Package.Name" placeholder="Indtast navn på servicepakke" maxlength="100" />
-    </div>
-    <ValidationMessage For="@(() => Package.Name)" />
-
-    <!-- Dropdown med tilgængelige rengøringsopgaver og tilføj-knap -->
-    <div class="create-form dropdown-section">
-        <label>Tilføj rengøringsopgaver</label>
-
-        @if (!String.IsNullOrEmpty(ErrorMessage))
-        {
-            <p class="error-message">@ErrorMessage</p>
-        }
-
-        <div class="dropdown-form">
-            <InputSelect @bind-Value="selectedCleaningTaskId">
-                <option value="">Vælg rengøringsopgave</option>
-
-                @foreach (CleaningTask task in AvailableCleaningTasks)
-                {
-                    <option value="@task.Id">@task.Name</option>
-                }
-            </InputSelect>
-
-            <button type="button" @onclick="AddCleaningTask">
-                Tilføj
-            </button>
+        <!-- Tilbage og Gem knapper -->
+        <div class="form-actions">
+            <div class="create-form">
+                <a href="/servicepackage" class="action-button">
+                    Tilbage
+                </a>
+            </div>
+            <div class="create-form">
+                <button type="submit" class="save-button">
+                    Gem pakke
+                </button>
+            </div>
         </div>
-    </div>
 
-    <!-- Viser rengøringsopgaverne i servicepakken -->
-    <section class="selected-tasks">
-        @if (Package.CleaningTasks.Count > 0)
-        {
-            <h2>Rengøringsopgaver i pakken:</h2>
-            @foreach (CleaningTask task in Package.CleaningTasks)
+        <!-- Navn på servicepakken -->
+        <label for="packageName">Pakkenavn</label>
+        <div class="create-form">
+            <InputText id="packageName" @bind-Value="Package.Name" placeholder="Indtast navn på servicepakke" maxlength="100" />
+        </div>
+        <ValidationMessage For="@(() => Package.Name)" />
+    
+        <!-- Dropdown med tilgængelige rengøringsopgaver og tilføj-knap -->
+        <div class="create-form dropdown-section">
+            <label>Tilføj rengøringsopgaver</label>
+    
+            @if (!String.IsNullOrEmpty(ErrorMessage))
             {
-                <div class="item-row">
-                    <span>@task.Name</span>
-                    <button type="button"
-                            @onclick="() => RemoveCleaningTask(task)">
-                        Fjern
-                    </button>
-                </div>
+                <p class="error-message">@ErrorMessage</p>
             }
-        }
-    </section>
-
-</EditForm>
-
-@if (!String.IsNullOrEmpty(savePackageMsg))
-{
-    <p class="success-message">@savePackageMsg</p>
-}
+    
+            <div class="dropdown-form">
+                <InputSelect @bind-Value="selectedCleaningTaskId">
+                    <option value="">Vælg rengøringsopgave</option>
+    
+                    @foreach (CleaningTask task in AvailableCleaningTasks)
+                    {
+                        <option value="@task.Id">@task.Name</option>
+                    }
+                </InputSelect>
+    
+                <button type="button" @onclick="AddCleaningTask">
+                    Tilføj
+                </button>
+            </div>
+        </div>
+    
+        <!-- Viser rengøringsopgaverne i servicepakken (hvis over 0) -->
+        <section class="selected-tasks">
+            @if (Package.CleaningTasks.Count > 0)
+            {
+                <h2>Rengøringsopgaver i pakken:</h2>
+                <table class="selected-tasks-table">
+                    <thead>
+                        <tr>
+                            <th>Rengøringsopgave</th>
+                            <th>Handling</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (CleaningTask task in Package.CleaningTasks)
+                        {
+                            <tr>
+                                <td>@task.Name</td>
+                                <td>
+                                    <button type="button"
+                                            @onclick="() => RemoveCleaningTask(task)">
+                                        Fjern
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </section>
+    
+    </EditForm>
+    
+    @if (!String.IsNullOrEmpty(savePackageMsg))
+    {
+        <p class="success-message">@savePackageMsg</p>
+    }
+</div>
 
 
 @code {
@@ -163,6 +177,7 @@
                     Package.CleaningTasks.Clear();
                     selectedCleaningTaskId = null;
                 }
+                // Hvis en eksisterende servicepakke redigeres
                 else
                 {
                     savePackageMsg = $"Servicepakken '{Package.Name}' blev opdateret.";

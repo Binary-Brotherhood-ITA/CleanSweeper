@@ -97,68 +97,74 @@ h2 {
 
 
 /* Oversigt over rengøringsopgaver */
-
 .cleaning-table {
     width: 100%;
-    border-collapse: separate;
-    border-spacing: 0;
-    text-align: left;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 14px;
+    background-color: white;
 }
 
+/* Tabellens kolonneoverskrifter */
 .cleaning-table th {
-    background-color: #eaf1ef;
+    background: #edf3f1;
     color: #54737a;
-    padding: 12px;
-    font-size: 11px;
+    text-align: left;
     text-transform: uppercase;
+    font-size: 12px;
+    padding: 12px;
 }
 
-.cleaning-table th:first-child {
-    border-radius: 6px 0 0 6px;
-    width: 50%;
+/* Kolonnebredder */
+.cleaning-table th:nth-child(1),
+.cleaning-table td:nth-child(1) {
+    width: 60%;
 }
-
+.cleaning-table th:nth-child(2),
+.cleaning-table td:nth-child(2) {
+    width: 40%;
+}
 .cleaning-table th:last-child {
     border-radius: 0 6px 6px 0;
 }
 
-.cleaning-table td {
-    padding: 12px;
-    font-size: 13px;
-    color: #29404e;
+/* Rækkehøjde */
+.cleaning-table tbody tr {
+    height: 60px;
 }
 
-.cleaning-table td:first-child {
-    font-weight: 600;
+/* Tabellens indhold */
+.cleaning-table td {
+    padding: 15px 12px;
+    border-bottom: 4px solid #e6edeb;
 }
+
 
 .cleaning-table tbody tr:hover {
-    background-color: #edf3f1;
+    background-color: #f3f8f6;
 }
 
 
 /* Slet-knap */
-
 .delete-button {
-    background: none;
-    border: none;
-    padding: 0;
     color: #17675f;
-    font-size: 13px;
+    background: #e6efec;
+    border: none;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 14px;
+    font-weight: 600;
     cursor: pointer;
-    transition: color 0.2s;
 }
 
 .delete-button:hover:not(:disabled) {
-    color: #b42318;
-    text-decoration: underline;
+    background: #c9e8df;
 }
 
 .delete-button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
-
 
 /* Fejlbeskeder */
 
@@ -188,8 +194,9 @@ h2 {
 
 @media (max-width: 600px) {
 
-    .cleaning-task-page {
-        padding: 10px 0;
+    .cleaning-table th,
+    .cleaning-table td {
+        padding: 10px;
     }
 
     h1 {

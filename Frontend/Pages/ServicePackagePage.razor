@@ -41,7 +41,34 @@
 				    <tr>
 						<td>@package.Id</td>
 				        <td>@package.Name</td>
-				        <td>@package.CleaningTasks.Count</td>
+							<td>
+								<div class="package-task-summary">
+									<span>@package.CleaningTasks.Count</span>
+									<button @onclick="() => ShowPackageContent(package.Id)">
+										@if (showContentIds.Contains(package.Id))
+										{
+											<span>Skjul indhold</span>
+										}
+										else
+										{
+											<span>Vis indhold</span>
+										}
+									</button>
+								</div>
+
+								<!-- Viser rengøringsopgaverne, hvis pakken er foldet ud -->
+								@if (showContentIds.Contains(package.Id))
+								{
+									<ul class="package-task-list">
+										@foreach (CleaningTask task in package.CleaningTasks)
+										{
+											<li>@task.Name</li>
+										}
+									</ul>
+								}
+						</td>
+
+						<!-- Rediger og Slet knapper -->
 				        <td>
 							<div class="table-actions">
 
@@ -50,7 +77,7 @@
 								    Rediger
 								</a>
 								
-								<!-- Viser bekræftelses knapper til sletning med servicepakkens Id -->
+								<!-- Slet knap -->
 								<button @onclick="() => ShowDeleteConfirmation(package.Id)">
 								    Slet
 								</button>
@@ -59,10 +86,10 @@
 								@if (deleteConfirmationId == package.Id)
 								{
 								    <div class="delete-confirmation">
-								        <p>@($"Slet {package.Name}?")</p>
+								        <p>@($"Slet '{package.Name}'?")</p>
 								        <div class="delete-confirmation-buttons">
 								            <button @onclick="() => DeleteServicePackage(package)">
-								                Bekræft sletning
+								                Bekræft
 								            </button>
 								            <button @onclick="CancelDelete">
 								                Annuller
@@ -105,6 +132,9 @@
 	// Null-value betyder at ingen sletning afventer bekræftelse, og en int-value betyder at en pakke afventer bekræftelse. 
 	private int? deleteConfirmationId = null;
 
+	// holder styr på Id'erne på de servicepakker, hvis indhold vises
+	private List<int> showContentIds = new();
+
 	// Kontrollerer brugerens adgang og henter rengøringsopgaver
 	protected override async Task OnInitializedAsync()
 	{
@@ -113,7 +143,7 @@
 			errorMsgContent = "Det ser ud til, at du ikke er logget ind";
 			return;
 		}
- 
+
 		if (await login.GetUserRole() == "Manager")
 		{
 			isAuthorized = true;
@@ -194,4 +224,18 @@
 		deleteConfirmationId = null;
 	}
 
+	// Viser indholdet i servicepakkerne
+	private void ShowPackageContent(int id)
+	{
+		// Hvis ID'et allerede findes i listen, fjerner vi det.
+		if(showContentIds.Contains(id))
+		{
+			showContentIds.Remove(id);
+		}
+		// Hvis ID'et ikke findes i listen, tilføjer vi det.
+		else
+		{
+			showContentIds.Add(id);
+		}
+	}
 }
