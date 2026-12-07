@@ -267,12 +267,9 @@ else
     {
         try
         {
-            List<User>? loadedUsers =
-                await Http.GetFromJsonAsync<List<User>>("api/user");
+            List<User>? loadedUsers = await Http.GetFromJsonAsync<List<User>>("api/user");
 
-            List<LoginResponse>? loadedAccounts =
-                await Http.GetFromJsonAsync<List<LoginResponse>>(
-                    "api/user/accounts");
+            List<LoginResponse>? loadedAccounts = await Http.GetFromJsonAsync<List<LoginResponse>>("api/user/accounts");
 
             if (loadedUsers == null)
             {
@@ -382,8 +379,7 @@ else
     {
         try
         {
-            HttpResponseMessage response =
-                await Http.DeleteAsync($"api/user/{userID}");
+            HttpResponseMessage response = await Http.DeleteAsync($"api/user/{userID}");
 
             if (response.IsSuccessStatusCode)
             {
@@ -439,8 +435,7 @@ else
             if (isEditing)
             {
                 // Opdaterer brugeroplysninger
-                response = await Http.PutAsJsonAsync(
-                    $"api/user/{newUser.Id}",
+                response = await Http.PutAsJsonAsync($"api/user/{newUser.Id}",
                     new
                     {
                         User = newUser,
@@ -450,9 +445,7 @@ else
             else
             {
                 // Opretter en ny bruger
-                response = await Http.PostAsJsonAsync(
-                    "api/user",
-                    new
+                response = await Http.PostAsJsonAsync("api/user", new
                     {
                         User = newUser,
                         Account = newAccount
