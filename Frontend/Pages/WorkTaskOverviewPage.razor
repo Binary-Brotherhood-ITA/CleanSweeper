@@ -43,8 +43,11 @@
                         <td>@task.Address</td>
                         <td>@task.PlannedStartTime?.ToLocalTime().ToString("dd/MM/yyyy")</td>
                         <td>@GetAssistantName(task)</td>
-                        <td>@GetStatusText(task.Status)</td>
                         <td>
+                            <span class="task-status @task.Status">
+                                @GetStatusText(task.Status)
+                            </span>
+                        </td>                        <td>
                             <button class="text-button"
                                     @onclick="() => ShowDetails(task.Id)">
                                 Se detaljer

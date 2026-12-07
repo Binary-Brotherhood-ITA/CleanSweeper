@@ -108,7 +108,7 @@
                             <td>@workTask.EstWorkTime min.</td>
                             <td>@GetActualWorkTime(workTask)</td>
                             <td>
-                                <span class="task-status status-completed">
+                                <span class="task-status Completed">
                                     Afsluttet
                                 </span>
                             </td>
@@ -208,8 +208,7 @@
      */
     private async Task GetCompletedWorkTasks()
     {
-        completedWorkTasks = await Http.GetFromJsonAsync<List<WorkTask>>(
-            "api/worktask/completed") ?? new List<WorkTask>();
+        completedWorkTasks = await Http.GetFromJsonAsync<List<WorkTask>>("api/worktask/completed") ?? new List<WorkTask>();
     }
 
     /* GetActualWorkTime():

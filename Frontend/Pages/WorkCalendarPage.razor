@@ -167,7 +167,7 @@
                                 <td>@workTask.EstWorkTime min.</td>
 
                                 <td>
-                                    <span class="task-status @GetStatusClass(workTask.Status)">
+                                    <span class="task-status @workTask.Status">
                                         @GetStatusText(workTask.Status)
                                     </span>
                                 </td>
@@ -447,31 +447,7 @@
         }
     }
 
-/* GetStatusClass():
- * Returnerer den CSS-klasse, der passer
- * til arbejdsopgavens status.
- */
-    private string GetStatusClass(string status)
-    {
-        switch (status)
-        {
-            case "Assigned":
-                return "status-assigned";
 
-            case "InProgress":
-                return "status-inprogress";
-
-            case "Completed":
-                return "status-completed";
-
-            case "Cancelled":
-                return "status-cancelled";
-
-            default:
-                return "status-unassigned";
-        }
-    }
-    
     /* GetEstimatedEndTime():
      * 1. Kontrollerer, om starttidspunkt og arbejdstid findes.
      * 2. Lægger den estimerede arbejdstid til starttidspunktet.
