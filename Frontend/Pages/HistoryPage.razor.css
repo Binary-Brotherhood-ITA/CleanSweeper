@@ -1,3 +1,4 @@
+
 /* Hele historiksiden */
 .history-page {
     padding: 20px;
@@ -153,21 +154,6 @@
 /* Fremhæver rækken, når musen holdes over den */
 .history-table tbody tr:hover {
     background-color: #f3f8f6;
-}
-
-/* Fælles design for arbejdsopgavernes status */
-.task-status {
-    display: inline-block;
-    padding: 5px 12px;
-    border-radius: 5px;
-    font-size: 13px;
-    font-weight: 500;
-}
-
-/* Afsluttet arbejdsopgave */
-.status-completed {
-    background-color: #dceaf8;
-    color: #2459a6;
 }
 
 /* Fælles design for beskeder */

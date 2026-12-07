@@ -1,3 +1,4 @@
+
 /* Hele kalendersiden */
 .calendar-page {
     padding: 20px;
@@ -157,45 +158,6 @@
 /* Fremhæver rækken når musen holdes over den */
 .calendar-table tbody tr:hover {
     background-color: #f3f8f6;
-}
-
-/* Fælles design for arbejdsopgavernes status */
-.task-status {
-    display: inline-block;
-    padding: 5px 12px;
-    border-radius: 5px;
-    font-size: 13px;
-    font-weight: 500;
-}
-
-/* Ikke tildelt arbejdsopgave */
-.status-unassigned {
-    background-color: #e9ecef;
-    color: #536663;
-}
-
-/* Planlagt arbejdsopgave */
-.status-assigned {
-    background-color: #dcefe4;
-    color: #187968;
-}
-
-/* Igangværende arbejdsopgave */
-.status-inprogress {
-    background-color: #fff0cd;
-    color: #946200;
-}
-
-/* Afsluttet arbejdsopgave */
-.status-completed {
-    background-color: #dceaf8;
-    color: #2459a6;
-}
-
-/* Annulleret arbejdsopgave */
-.status-cancelled {
-    background-color: #f8dddd;
-    color: #b33a3a;
 }
 
 /* Gør det muligt at scrolle vandret i tabellen */

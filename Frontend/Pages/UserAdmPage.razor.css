@@ -170,26 +170,6 @@
     }
 }
 
-/* Aktiv brugerkonto */
-.status-active {
-    background-color: #dcefe4;
-    color: #187968;
-    padding: 5px 12px;
-    border-radius: 5px;
-    font-size: 13px;
-    font-weight: 500;
-}
-
-/* Deaktiveret brugerkonto */
-.status-inactive {
-    background-color: #f8dddd;
-    color: #b33a3a;
-    padding: 5px 12px;
-    border-radius: 5px;
-    font-size: 13px;
-    font-weight: 500;
-}
-
 /* Sletteknap */
 .user-table .delete-button {
     background-color: #f8dddd;

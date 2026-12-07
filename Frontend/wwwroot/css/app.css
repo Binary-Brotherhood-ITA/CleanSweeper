@@ -236,3 +236,50 @@ button {
     .back-button:hover {
         background: #c9e8df;
     }
+
+/* Fælles design for statusser */
+.task-status {
+    display: inline-block;
+    min-width: 115px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    box-sizing: border-box;
+    white-space: nowrap;
+}
+
+/* Planlagt */
+.task-status.Assigned {
+    background: #e0eaf7;
+    color: #355d8c;
+}
+
+/* Igangværende */
+.task-status.InProgress {
+    background: #ffead3;
+    color: #a45c17;
+}
+
+/* Afsluttet og aktiv */
+.task-status.Completed,
+.task-status.Active {
+    background: #d2e8cc;
+    color: #306536;
+}
+
+/* Annulleret og deaktiveret */
+.task-status.Cancelled,
+.task-status.Inactive {
+    background: #f8dede;
+    color: #a13e3e;
+}
+
+/* Ikke tildelt og ledig */
+.task-status.Unassigned,
+.task-status.Available {
+    background: #e4e9ec;
+    color: #596870;
+}
+    

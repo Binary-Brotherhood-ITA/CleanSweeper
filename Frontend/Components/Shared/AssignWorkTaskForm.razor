@@ -115,11 +115,9 @@
 
             @foreach (User assistant in Assistants)
             {
-                List<WorkTask> dailyTasks =
-                    GetDailyWorkTasks(assistant.Id);
+                List<WorkTask> dailyTasks = GetDailyWorkTasks(assistant.Id);
 
-                int weeklyTime =
-                    GetWeeklyWorkTime(assistant.Id);
+                int weeklyTime = GetWeeklyWorkTime(assistant.Id);
 
                 @if (dailyTasks.Count == 0)
                 {
@@ -128,7 +126,13 @@
                         <td>Ingen arbejdsopgaver</td>
                         <td>-</td>
                         <td>-</td>
-                        <td>Ledig</td>
+
+                        <td>
+                            <span class="task-status Available">
+                                Ledig
+                            </span>
+                        </td>
+
                         <td>
                             @(weeklyTime / 60) t.
                             @(weeklyTime % 60) min.
@@ -151,7 +155,11 @@
 
                             <td>@GetEndTime(task)</td>
 
-                            <td>@GetStatusText(task.Status)</td>
+                            <td>
+                                <span class="task-status @task.Status">
+                                    @GetStatusText(task.Status)
+                                </span>
+                            </td>
 
                             <td>
                                 @(weeklyTime / 60) t.
@@ -183,7 +191,6 @@ else
     // Modtager arbejdsopgaven fra siden
     [Parameter]
     public WorkTask CurrentWorkTask { get; set; } = new();
-   
 
     // Modtager aktive assistenter fra siden
     [Parameter]
@@ -247,13 +254,10 @@ else
         {
             if (task.AssignedToUserID == assistantId)
             {
-                if (task.Status != "Cancelled")
+                if (task.PlannedStartTime?.ToLocalTime().Date
+                    == assignment.StartDate.Value.Date)
                 {
-                    if (task.PlannedStartTime?.ToLocalTime().Date
-                        == assignment.StartDate.Value.Date)
-                    {
-                        dailyTasks.Add(task);
-                    }
+                    dailyTasks.Add(task);
                 }
             }
         }
@@ -285,16 +289,19 @@ else
         {
             if (task.AssignedToUserID == assistantId)
             {
-                if (task.PlannedStartTime != null)
+                if (task.Status != "Cancelled")
                 {
-                    DateTime date =
-                        task.PlannedStartTime.Value.ToLocalTime();
-
-                    if (date >= monday)
+                    if (task.PlannedStartTime != null)
                     {
-                        if (date < nextMonday)
+                        DateTime date =
+                            task.PlannedStartTime.Value.ToLocalTime();
+
+                        if (date >= monday)
                         {
-                            totalMinutes += task.EstWorkTime ?? 0;
+                            if (date < nextMonday)
+                            {
+                                totalMinutes += task.EstWorkTime ?? 0;
+                            }
                         }
                     }
                 }
