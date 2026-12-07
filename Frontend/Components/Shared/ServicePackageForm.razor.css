@@ -1,0 +1,240 @@
+/* CSS for ServicePackageForm component */
+
+/* ServicePackageForm - overordnet design */
+
+.service-package-form {
+    color: #193d46;
+    font-family: Arial, sans-serif;
+}
+
+/* Overskrifter og tekst */
+
+.service-package-form h2 {
+    font-size: 20px;
+    font-weight: 600;
+    margin-top: 30px;
+}
+
+.service-package-form label {
+    font-size: 14px;
+    color: #54737a;
+    font-weight: 600;
+}
+
+/* Formularens layout */
+
+.service-package-form .create-form {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.service-package-form .dropdown-section {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.service-package-form .dropdown-form {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+/* Blazor-inputkomponenter */
+
+.service-package-form ::deep input,
+.service-package-form ::deep select {
+    background: #edf3f1;
+    color: #193d46;
+    border: none;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 14px;
+    width: 50%;
+    box-sizing: border-box;
+}
+
+/* Knapper */
+.service-package-form button {
+    color: #17675f;
+    background: #e6efec;
+    border: none;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-right: 5px;
+}
+
+.service-package-form button:hover:not(:disabled) {
+    background: #c9e8df;
+}
+
+.service-package-form button:disabled,
+.service-package-form ::deep select:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Tilbage-knap */
+.service-package-form .action-button {
+    background: #e6efec;
+    color: #17675f;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.service-package-form .action-button:hover {
+    background: #b7ddd0;
+}
+
+/* Tilbage- og Gem-knapper på samme linje */
+.service-package-form .form-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+/* Fælles størrelse og placering */
+.service-package-form .form-actions .action-button,
+.service-package-form .form-actions .save-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 10px 20px;
+    margin: 0;
+    box-sizing: border-box;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Oversigt over rengøringsopgaver i servicepakken */
+.selected-tasks {
+    margin-top: 20px;
+}
+
+/* Tabellen */
+.selected-tasks-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 14px;
+    background-color: white;
+}
+
+/* Kolonneoverskrifter */
+
+.selected-tasks-table th {
+    background: #edf3f1;
+    color: #54737a;
+    text-align: left;
+    text-transform: uppercase;
+    font-size: 12px;
+    padding: 12px;
+}
+
+/* Kolonnebredder */
+
+.selected-tasks-table th:first-child,
+.selected-tasks-table td:first-child {
+    width: 75%;
+}
+
+.selected-tasks-table th:last-child,
+.selected-tasks-table td:last-child {
+    width: 25%;
+}
+
+/* Rækkehøjde */
+
+.selected-tasks-table tbody tr {
+    height: 60px;
+}
+
+/* Tabelindhold */
+
+.selected-tasks-table td {
+    padding: 15px 12px;
+    border-bottom: 4px solid #e6edeb;
+}
+
+/* Fremhæv rækken ved hover */
+
+.selected-tasks-table tbody tr:hover {
+    background-color: #f3f8f6;
+}
+
+/* Mobiltelefoner */
+
+@media (max-width: 768px) {
+    .selected-tasks-table th,
+    .selected-tasks-table td {
+        padding: 10px;
+    }
+}
+
+/* Gem-knap */
+
+.service-package-form .save-button {
+    margin-top: 15px;
+    min-width: 150px;
+}
+
+/* Valideringsbeskeder */
+
+.service-package-form ::deep .validation-message,
+.service-package-form ::deep .validation-errors {
+    color: #b42318;
+    font-size: 13px;
+}
+
+.service-package-form ::deep input.invalid,
+.service-package-form ::deep select.invalid {
+    outline: 1px solid #b42318;
+}
+
+/* Fejlbeskeder */
+
+.service-package-form .error-message {
+    background-color: #fce8e6;
+    color: #b42318;
+    font-size: 13px;
+    padding: 12px;
+    margin-top: 12px;
+    border-radius: 7px;
+}
+
+/* Succesbeskeder */
+
+.service-package-form .success-message {
+    background-color: #e1f3eb;
+    color: #17675f;
+    font-size: 13px;
+    padding: 12px;
+    margin-top: 12px;
+    border-radius: 7px;
+}
+
+/* Mobiltelefoner */
+
+@media (max-width: 768px) {
+    .service-package-form .create-form {
+        flex-wrap: wrap;
+    }
+
+    .service-package-form ::deep input,
+    .service-package-form ::deep select {
+        width: 100%;
+    }
+
+    .service-package-form .item-row {
+        gap: 15px;
+    }
+}

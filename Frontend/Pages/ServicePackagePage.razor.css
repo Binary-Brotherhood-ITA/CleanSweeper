@@ -147,6 +147,11 @@ button {
     table-layout: fixed;
     border-collapse: collapse;
     font-size: 14px;
+    background-color: white;
+}
+
+.service-package-page table tbody tr:hover {
+    background-color: #f3f8f6;
 }
 
 /* Tabellens kolonneoverskrifter */
@@ -182,13 +187,33 @@ button {
 
 /* Rækkehøjde */
 .service-package-page tbody tr {
-    height: 80px;
+    height: 60px;
 }
 
 /* Tabellens indhold */
 .service-package-page td {
     padding: 15px 12px;
     border-bottom: 4px solid #e6edeb;
+    vertical-align: top;
+}
+
+/* Antal opgaver og vis/skjul-knap */
+.package-task-summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Liste over rengøringsopgaver (efter klik på vis indhold-knap) */
+.package-task-list {
+    margin-top: 10px;
+    margin-bottom: 5px;
+    padding-left: 20px;
+    color: #54737a;
+    font-size: 13px;
+}
+.package-task-list li {
+    padding: 4px 0;
 }
 
 /* Knapper og bekræftelsesboks på samme linje */
@@ -200,6 +225,8 @@ button {
 
 /* Bekræftelse af sletning */
 .delete-confirmation {
+    display: flex;
+    align-items: center;
     background: #edf3f1;
     padding: 4px;
     border-radius: 8px;
@@ -207,12 +234,12 @@ button {
     margin-bottom: -12px;
 }
 
-    .delete-confirmation p {
-        margin: 0;
-        font-size: 14px;
-        color: #193d46;
-        font-weight: 600;
-    }
+.delete-confirmation p {
+    margin: 0;
+    font-size: 14px;
+    color: #193d46;
+    font-weight: 600;
+}
 
 .delete-confirmation-buttons {
     display: flex;

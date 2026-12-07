@@ -74,9 +74,9 @@
 
                                     @foreach (Room room in task.Rooms)
                                     {
-                                        <h3>@room.Name - @room.Type</h3>
+                                        <h3>Lokale: @room.Name - Type: @room.Type</h3>
 
-                                        <p>@room.RoomNote</p>
+                                        <p>Note: @room.RoomNote</p>
 
                                         @foreach (CleaningTask cleaningTask in room.CleaningTasks)
                                         {

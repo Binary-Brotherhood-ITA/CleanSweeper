@@ -70,8 +70,7 @@
     {
         try
         {
-            List<CleaningTask>? tasks =
-                await Http.GetFromJsonAsync<List<CleaningTask>>("api/cleaningtask");
+            List<CleaningTask>? tasks = await Http.GetFromJsonAsync<List<CleaningTask>>("api/cleaningtask");
 
             if (tasks != null)
             {
