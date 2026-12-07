@@ -22,5 +22,8 @@ namespace Core
         public DateTime? StartedAt { get; set; }
         public DateTime? CompletedAt { get; set; }
         public string Status { get; set; } = "Unassigned";
+        [Required]
+        [MinLength(1, ErrorMessage = "Tilføj mindst ét lokale.")]
+        public List<Room> Rooms { get; set; } = new();
     }
 }

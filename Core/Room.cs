@@ -4,9 +4,6 @@ namespace Core
 {
     public class Room
     {
-        public int Id { get; set; }
-        public int WorkTaskID { get; set; }
-
         [Required(ErrorMessage = "Indtast lokalets navn.")]
         public string Name { get; set; } = "";
 

@@ -9,20 +9,11 @@ namespace Backend.Repositories
     public class WorkTaskRepository
     {
         private readonly IMongoCollection<WorkTask> _worktasks;
-        private readonly IMongoDatabase _database;
-        private readonly RoomRepository rr;
 
         // Constructor
-        public WorkTaskRepository(
-            IMongoDatabase database,
-            RoomRepository roomRepository)
+        public WorkTaskRepository(IMongoDatabase database)
         {
-            _database = database;
-
-            _worktasks =
-                database.GetCollection<WorkTask>("WorkTasks");
-
-            rr = roomRepository;
+            _worktasks = database.GetCollection<WorkTask>("WorkTasks");
         }
 
         // Henter alle arbejdsopgaver
@@ -47,48 +38,29 @@ namespace Backend.Repositories
                 .FirstOrDefault();
         }
 
-        // Gemmer arbejdsopgaven og dens lokaler samlet
-        public WorkTask? CreateWorkTask(
-            WorkTask workTask, List<Room> rooms)
+        // Opretter arbejdsopgaven med lokaler og rengøringsopgaver
+        public WorkTask? CreateWorkTask(WorkTask workTask)
         {
             try
             {
-                using IClientSessionHandle session =
-                    _database.Client.StartSession();
+                WorkTask? highestWorkTask = _worktasks.Find(w => true).SortByDescending(w => w.Id).FirstOrDefault();
 
-                // Starter en samlet databasetransaktion
-                return session.WithTransaction(
-                    (transaction, cancellationToken) =>
+                int nextId = 1;
+
+                if (highestWorkTask != null)
                 {
-                    // Finder arbejdsopgaven med det højeste ID
-                    WorkTask? highestWorkTask = _worktasks
-                        .Find(transaction, w => true)
-                        .SortByDescending(w => w.Id)
-                        .FirstOrDefault();
+                    nextId = highestWorkTask.Id + 1;
+                }
 
-                    int nextId = 1;
+                workTask.Id = nextId;
 
-                    if (highestWorkTask != null)
-                    {
-                        nextId = highestWorkTask.Id + 1;
-                    }
+                _worktasks.InsertOne(workTask);
 
-                    workTask.Id = nextId;
-
-                    // Gemmer arbejdsopgaven
-                    _worktasks.InsertOne(transaction, workTask);
-
-                    // Gemmer alle tilhørende lokaler
-                    rr.CreateRooms(
-                        transaction, rooms, workTask.Id);
-
-                    return workTask;
-                });
+                return workTask;
             }
             catch (MongoException ex)
             {
                 Console.WriteLine("MongoDB fejl: " + ex.Message);
-
                 return null;
             }
         }

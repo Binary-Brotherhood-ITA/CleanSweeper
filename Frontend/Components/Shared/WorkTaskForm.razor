@@ -164,8 +164,7 @@
 
 <h2>Tilføjede lokaler</h2>
 
-@foreach (Room item in rooms)
-{
+@foreach (Room item in workTask.Rooms){
     <div class="room-card">
 
         <div class="item-row">
@@ -214,9 +213,7 @@
     // Formularens variabler
     private WorkTask workTask = new WorkTask();
     private Room room = new Room();
-
-    private List<Room> rooms = new List<Room>();
-
+    
     private int selectedTaskId = 0;
     private int selectedPackageId = 0;
     private string message = "";
@@ -399,10 +396,10 @@
     }
 
 
-    // Tilføjer et valideret lokale til listen
+    // Tilføjer et lokale til arbejdsopgaven
     private void AddRoom()
     {
-        rooms.Add(room);
+        workTask.Rooms.Add(room);
 
         room = new Room();
 
@@ -413,10 +410,10 @@
     }
 
 
-    // Fjerner et lokale fra listen
+    // Fjerner et lokale fra arbejdsopgaven
     private void RemoveRoom(Room item)
     {
-        rooms.Remove(item);
+        workTask.Rooms.Remove(item);
     }
 
 
@@ -457,15 +454,9 @@
     }
 
 
-    // Gemmer arbejdsopgaven og dens lokaler
+    // Gemmer arbejdsopgaven med dens lokaler
     private async Task SubmitWorkTask()
     {
-        if (rooms.Count == 0)
-        {
-            message = "Tilføj mindst ét lokale.";
-            return;
-        }
-
         if (RoomNotFinished())
         {
             message = "Husk at trykke Gem lokale først.";
@@ -476,11 +467,7 @@
         {
             workTask.CreatedByUserID = await login.GetUserId();
 
-            HttpResponseMessage response = await Http.PostAsJsonAsync("api/worktask", new
-                {
-                    WorkTask = workTask,
-                    Rooms = rooms
-                });
+            HttpResponseMessage response = await Http.PostAsJsonAsync("api/worktask", workTask);
 
             if (response.IsSuccessStatusCode)
             {
@@ -504,8 +491,6 @@
     {
         workTask = new WorkTask();
         room = new Room();
-
-        rooms.Clear();
 
         selectedTaskId = 0;
         selectedPackageId = 0;

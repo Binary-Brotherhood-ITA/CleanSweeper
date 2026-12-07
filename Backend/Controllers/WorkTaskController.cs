@@ -47,11 +47,11 @@ namespace Backend.Controllers
         }
 
 
-        // Opretter arbejdsopgaven og dens lokaler
+        // Opretter arbejdsopgaven
         [HttpPost]
-        public IActionResult CreateWorkTask(CreateWorkTaskRequest request)
+        public IActionResult CreateWorkTask(WorkTask workTask)
         {
-            foreach (Room room in request.Rooms)
+            foreach (Room room in workTask.Rooms)
             {
                 if (room == null)
                 {
@@ -76,7 +76,7 @@ namespace Backend.Controllers
                 }
             }
 
-            WorkTask? created = wtr.CreateWorkTask(request.WorkTask, request.Rooms);
+            WorkTask? created = wtr.CreateWorkTask(workTask);
 
             if (created != null)
             {
@@ -227,18 +227,7 @@ namespace Backend.Controllers
             return null;
         }
     }
-
-
-    // Samler oplysningerne fra frontend i én request
-    public class CreateWorkTaskRequest
-    {
-        [Required]
-        public WorkTask WorkTask { get; set; } = null!;
-
-        [Required]
-        [MinLength(1, ErrorMessage = "Tilføj mindst ét lokale.")]
-        public List<Room> Rooms { get; set; } = new();
-    }
+    
    
     // Modtager oplysninger om tildelingen fra frontend
     public class AssignWorkTaskRequest

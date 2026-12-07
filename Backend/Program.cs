@@ -32,7 +32,6 @@ builder.Services.AddScoped<UserAccountRepository>();
 builder.Services.AddScoped<UserRepository>();
 builder.Services.AddScoped<CleaningTaskRepository>();
 builder.Services.AddScoped<WorkTaskRepository>();
-builder.Services.AddScoped<RoomRepository>();
 builder.Services.AddScoped<ServicePackageRepository>();
 
 

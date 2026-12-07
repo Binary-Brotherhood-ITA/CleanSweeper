@@ -21,10 +21,7 @@
 
         @if (workTask != null)
         {
-            <AssignWorkTaskForm CurrentWorkTask="@workTask"
-                                Rooms="@rooms"
-                                Assistants="@assistants"
-                                WorkTasks="@workTasks" />
+            <AssignWorkTaskForm CurrentWorkTask="@workTask" Assistants="@assistants" WorkTasks="@workTasks" />        
         }
         else
         {
@@ -48,7 +45,6 @@ else
 
     private List<WorkTask> workTasks = new();
     private List<User> assistants = new();
-    private List<Room> rooms = new();
 
     private bool isAuthorized = false;
     private string message = "";
@@ -80,7 +76,6 @@ else
             }
 
             await GetAssistants();
-            await GetRooms();
         }
         catch
         {
@@ -137,13 +132,5 @@ else
                 }
             }
         }
-    }
-
-
-    // Henter arbejdsopgavens lokaler
-    private async Task GetRooms()
-    {
-        rooms = await Http.GetFromJsonAsync<List<Room>>(
-            $"api/room/worktask/{Id}") ?? new();
     }
 }
