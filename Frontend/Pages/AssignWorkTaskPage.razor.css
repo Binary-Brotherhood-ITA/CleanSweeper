@@ -1,4 +1,4 @@
-
+/* Hele siden */
 .assign-page {
     padding: 20px 10px;
     color: #193d46;
@@ -7,25 +7,24 @@
 }
 
 /* Overskrifter */
-
 h1 {
     font-size: 30px;
     font-weight: 700;
     margin-bottom: 20px;
 }
 
-h2 {
+.assign-page ::deep h2 {
     font-size: 20px;
     font-weight: 600;
     margin: 20px 0 15px;
 }
 
-p, label {
+.assign-page ::deep p,
+.assign-page ::deep label {
     font-size: 14px;
 }
 
 /* Tilbage til arbejdsopgaver */
-
 .back-link {
     display: inline-block;
     color: #17675f;
@@ -39,20 +38,18 @@ p, label {
 }
 
 /* Oplysninger om arbejdsopgaven */
-
-.work-task-card {
+.assign-page ::deep .work-task-card {
     background: #edf3f1;
     padding: 20px;
     border-radius: 10px;
     margin-bottom: 30px;
 }
 
-.work-task-card h2 {
+.assign-page ::deep .work-task-card h2 {
     margin-top: 0;
 }
 
 /* Formular til tildeling */
-
 .assign-page ::deep .assign-form {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -72,6 +69,7 @@ p, label {
     color: #54737a;
 }
 
+/* Formularens inputfelter */
 .assign-page ::deep input,
 .assign-page ::deep select {
     background: white;
@@ -84,19 +82,19 @@ p, label {
     box-sizing: border-box;
 }
 
-/* Knapper */
-
+/* Placering af knapper */
 .assign-page ::deep .form-buttons,
-.bottom-buttons {
+.assign-page ::deep .bottom-buttons {
     display: flex;
     justify-content: flex-end;
     gap: 15px;
     margin-top: 20px;
 }
 
+/* Design af knapper */
 .assign-page ::deep .form-buttons button,
 .assign-page ::deep .form-buttons a,
-.bottom-buttons a {
+.assign-page ::deep .bottom-buttons a {
     background: #cce8df;
     color: #17675f;
     border: none;
@@ -108,25 +106,27 @@ p, label {
     cursor: pointer;
 }
 
+/* Annuller-knap */
 .assign-page ::deep .form-buttons a {
     background: #ffffff;
 }
 
+/* Farve ved hover */
 .assign-page ::deep .form-buttons button:hover,
 .assign-page ::deep .form-buttons a:hover,
-.bottom-buttons a:hover {
+.assign-page ::deep .bottom-buttons a:hover {
     background: #b7ddd0;
 }
 
 /* Oversigt over assistenternes arbejdsopgaver */
-
-table {
+.assign-page ::deep table {
     width: 100%;
     border-collapse: collapse;
     font-size: 14px;
 }
 
-th {
+/* Tabellens overskrifter */
+.assign-page ::deep th {
     background: #edf3f1;
     color: #54737a;
     text-align: left;
@@ -135,32 +135,38 @@ th {
     padding: 12px;
 }
 
-td {
+/* Tabellens indhold */
+.assign-page ::deep td {
     padding: 15px 12px;
     border-bottom: 4px solid #e6edeb;
 }
 
-tbody tr:hover {
+.assign-page ::deep tbody tr:hover {
     background: #f3f8f6;
 }
 
 /* Fejlbeskeder og validering */
-
 .message,
+.assign-page ::deep .message,
 .assign-page ::deep .validation-message,
 .assign-page ::deep .validation-errors {
     color: #b42318;
     font-size: 14px;
 }
 
+.assign-page ::deep .message {
+    margin: 10px 0 0;
+}
+
+/* Fremhæver ugyldige inputfelter */
 .assign-page ::deep input.invalid,
 .assign-page ::deep select.invalid {
     border: 1px solid #b42318;
 }
 
 /* Tilpasning til mindre skærme */
-
 @media (max-width: 768px) {
+
     .assign-page ::deep .assign-form {
         grid-template-columns: 1fr;
     }

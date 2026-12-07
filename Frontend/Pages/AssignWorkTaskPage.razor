@@ -1,9 +1,9 @@
+
 @page "/worktask/assign/{Id:int}"
 @using Frontend.Components.Shared
 
 @inject HttpClient Http
 @inject LoginService login
-@inject NavigationManager nav
 
 <PageTitle>Tildel arbejdsopgave</PageTitle>
 
@@ -17,122 +17,19 @@
 
         <h1>Tildel arbejdsopgave</h1>
 
+        <!-- Formular og oversigt over assistenternes arbejdsopgaver -->
+
         @if (workTask != null)
         {
-            <div class="work-task-card">
-
-                <h2>@($"AO-{workTask.Id:D3}") - @workTask.Address</h2>
-
-                <p>Estimeret arbejdstid: @workTask.EstWorkTime min.</p>
-
-                <label>Lokaler:</label>
-
-                @foreach (Room room in rooms)
-                {
-                    <div>@room.Name - @room.Type</div>
-                }
-
-                @if (workTask.Status == "Unassigned")
-                {
-                    <AssignWorkTaskForm Assistants="@assistants"
-                                        OnAssignWorkTask="@AssignWorkTask"
-                                        OnDateChanged="@ChangeDate" />
-                }
-                else
-                {
-                    <p>Arbejdsopgaven kan ikke tildeles.</p>
-                }
-
-            </div>
-
-            <h2>Assistenternes arbejdsopgaver på valgt dato</h2>
-
-            @if (selectedDate != null)
-            {
-                <p>@selectedDate.Value.ToString("dd/MM/yyyy")</p>
-
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Assistent</th>
-                            <th>Arbejdsopgave</th>
-                            <th>Start</th>
-                            <th>Estimeret slut</th>
-                            <th>Status</th>
-                            <th>Ugetimer</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-
-                        @foreach (User assistant in assistants)
-                        {
-                            List<WorkTask> dailyTasks =
-                                GetDailyWorkTasks(assistant.Id);
-
-                            int weeklyTime =
-                                GetWeeklyWorkTime(assistant.Id);
-
-                            @if (dailyTasks.Count == 0)
-                            {
-                                <tr>
-                                    <td>
-                                        @assistant.FirstName
-                                        @assistant.LastName
-                                    </td>
-                                    <td>Ingen arbejdsopgaver</td>
-                                    <td>-</td>
-                                    <td>-</td>
-                                    <td>Ledig</td>
-                                    <td>
-                                        @(weeklyTime / 60) t.
-                                        @(weeklyTime % 60) min.
-                                    </td>
-                                </tr>
-                            }
-                            else
-                            {
-                                @foreach (WorkTask task in dailyTasks)
-                                {
-                                    <tr>
-                                        <td>
-                                            @assistant.FirstName
-                                            @assistant.LastName
-                                        </td>
-
-                                        <td>@task.Address</td>
-
-                                        <td>
-                                            @task.PlannedStartTime?.ToLocalTime().ToString("HH:mm")
-                                        </td>
-
-                                        <td>@GetEndTime(task)</td>
-
-                                        <td>@GetStatusText(task.Status)</td>
-
-                                        <td>
-                                            @(weeklyTime / 60) t.
-                                            @(weeklyTime % 60) min.
-                                        </td>
-                                    </tr>
-                                }
-                            }
-                        }
-
-                    </tbody>
-                </table>
-            }
-            else
-            {
-                <p>Vælg en dato for at se arbejdsopgaverne.</p>
-            }
-
-            <div class="bottom-buttons">
-                <a href="/workcalendar">Se kalender</a>
-            </div>
+            <AssignWorkTaskForm CurrentWorkTask="@workTask"
+                                Rooms="@rooms"
+                                Assistants="@assistants"
+                                WorkTasks="@workTasks" />
         }
-
-        <p class="message">@message</p>
+        else
+        {
+            <p class="message">@message</p>
+        }
 
     </div>
 }
@@ -142,6 +39,7 @@ else
 }
 
 @code {
+
     // Modtager arbejdsopgavens ID fra URL
     [Parameter]
     public int Id { get; set; }
@@ -152,10 +50,9 @@ else
     private List<User> assistants = new();
     private List<Room> rooms = new();
 
-    private DateTime? selectedDate = DateTime.Today;
-
     private bool isAuthorized = false;
     private string message = "";
+
 
     // Kontrollerer adgang og henter oplysninger
     protected override async Task OnInitializedAsync()
@@ -192,6 +89,7 @@ else
         }
     }
 
+
     // Henter alle arbejdsopgaver
     private async Task GetWorkTasks()
     {
@@ -207,6 +105,7 @@ else
             }
         }
     }
+
 
     // Henter aktive assistenter
     private async Task GetAssistants()
@@ -240,169 +139,11 @@ else
         }
     }
 
+
     // Henter arbejdsopgavens lokaler
     private async Task GetRooms()
     {
         rooms = await Http.GetFromJsonAsync<List<Room>>(
             $"api/room/worktask/{Id}") ?? new();
-    }
-
-    // Opdaterer datoen fra formularen
-    private void ChangeDate(DateTime? date)
-    {
-        selectedDate = date;
-    }
-
-    // Finder assistentens arbejdsopgaver på valgt dato
-    private List<WorkTask> GetDailyWorkTasks(int assistantId)
-    {
-        List<WorkTask> dailyTasks = new();
-
-        if (selectedDate == null)
-        {
-            return dailyTasks;
-        }
-
-        foreach (WorkTask task in workTasks)
-        {
-            if (task.AssignedToUserID == assistantId &&
-                task.Status != "Cancelled")
-            {
-                if (task.PlannedStartTime != null)
-                {
-                    if (task.PlannedStartTime.Value.ToLocalTime().Date
-                        == selectedDate.Value.Date)
-                    {
-                        dailyTasks.Add(task);
-                    }
-                }
-            }
-        }
-
-        return dailyTasks;
-    }
-
-    // Beregner assistentens estimerede arbejdstid i ugen
-    private int GetWeeklyWorkTime(int assistantId)
-    {
-        if (selectedDate == null)
-        {
-            return 0;
-        }
-
-        DateTime monday = selectedDate.Value.Date;
-
-        while (monday.DayOfWeek != DayOfWeek.Monday)
-        {
-            monday = monday.AddDays(-1);
-        }
-
-        DateTime nextMonday = monday.AddDays(7);
-
-        int totalMinutes = 0;
-
-        foreach (WorkTask task in workTasks)
-        {
-            if (task.AssignedToUserID == assistantId)
-            {
-                if (task.PlannedStartTime != null)
-                {
-                    DateTime date =
-                        task.PlannedStartTime.Value.ToLocalTime();
-
-                    if (date >= monday)
-                    {
-                        if (date < nextMonday)
-                        {
-                            totalMinutes += task.EstWorkTime ?? 0;
-                        }
-                    }
-                }
-            }
-        }
-
-        return totalMinutes;
-    }
-
-    // Beregner arbejdsopgavens estimerede sluttidspunkt
-    private string GetEndTime(WorkTask task)
-    {
-        if (task.PlannedStartTime == null)
-        {
-            return "-";
-        }
-
-        if (task.EstWorkTime == null)
-        {
-            return "-";
-        }
-
-        DateTime endTime = task.PlannedStartTime.Value
-            .AddMinutes(task.EstWorkTime.Value);
-
-        return endTime.ToLocalTime().ToString("HH:mm");
-    }
-
-    // Oversætter status til dansk
-    private string GetStatusText(string status)
-    {
-        if (status == "Assigned")
-        {
-            return "Planlagt";
-        }
-
-        if (status == "InProgress")
-        {
-            return "Igangværende";
-        }
-
-        if (status == "Completed")
-        {
-            return "Afsluttet";
-        }
-
-        if (status == "Cancelled")
-        {
-            return "Annulleret";
-        }
-
-        return "Ikke tildelt";
-    }
-
-    // Sender tildelingen til backend
-    private async Task AssignWorkTask(int assistantId,
-                                      DateTime plannedStartTime)
-    {
-        if (isAuthorized == false)
-        {
-            return;
-        }
-
-        try
-        {
-            HttpResponseMessage response =
-                await Http.PutAsJsonAsync(
-                    $"api/worktask/{Id}/assign",
-                    new
-                    {
-                        AssistantId = assistantId,
-                        PlannedStartTime = plannedStartTime
-                    });
-
-            if (response.IsSuccessStatusCode)
-            {
-                nav.NavigateTo("/worktask");
-            }
-            else
-            {
-                message = await response.Content.ReadAsStringAsync();
-            }
-        }
-        catch
-        {
-            message = "Kunne ikke tildele arbejdsopgaven.";
-        }
-
-        StateHasChanged();
     }
 }
