@@ -1,7 +1,48 @@
 ﻿@page "/dashboard"
+@using Core
+
+@inject HttpClient Http
+@inject LoginService login
 
 <PageTitle>Dashboard</PageTitle>
 
-<h1>CleanSweeper</h1>
+@if (isAuthorized)
+{
+    <div class="dashboard-page">
 
-// DASHBOARD UNDER CONSTRUCTION //
+        <h1>Dashboard</h1>
+
+        <p class="subtitle">
+            Overblik over virksomhedens rengøringsarbejde
+        </p>
+
+    </div>
+}
+else
+{
+    <p>Indlæser eller ingen adgang til siden.</p>
+}
+
+@code {
+
+    // Angiver om brugeren har adgang til dashboardet
+    private bool isAuthorized = false;
+
+    /* OnInitializedAsync():
+     * 1. Kontrollerer, om brugeren er logget ind.
+     * 2. Kontrollerer, om brugeren har rollen Manager.
+     * 3. Giver adgang til dashboardet.
+     */
+    protected override async Task OnInitializedAsync()
+    {
+        if (await login.IsLoggedIn() == false)
+        {
+            return;
+        }
+
+        if (await login.GetUserRole() == "Manager")
+        {
+            isAuthorized = true;
+        }
+    }
+}
