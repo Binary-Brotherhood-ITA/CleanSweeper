@@ -6,8 +6,31 @@
 
 <PageTitle>Dashboard</PageTitle>
 
-@if (isAuthorized)
+@if (isLoading)
 {
+    <p>Indlæser dashboard...</p>
+}
+else if (!string.IsNullOrEmpty(errorMessage))
+{
+    <p>@errorMessage</p>
+}
+else if (!isAuthorized)
+{
+    <p>Du har ikke adgang til dashboardet.</p>
+}
+else
+{
+    // Gemmer dagens planlagte arbejdsopgaver
+    List<WorkTask> dailyWorkTasks = GetDailyWorkTasks();
+
+    // Beregner antallet af igangværende arbejdsopgaver
+    int inProgressCount = workTasks.Count(workTask =>
+        workTask.Status == "InProgress");
+
+    // Beregner antallet af arbejdsopgaver afsluttet i dag
+    int completedTodayCount = workTasks.Count(workTask =>
+        workTask.Status == "Completed" &&
+        workTask.CompletedAt?.ToLocalTime().Date == DateTime.Today);
     <div class="dashboard-page">
 
         <h1>Dashboard</h1>
@@ -15,34 +38,235 @@
         <p class="subtitle">
             Overblik over virksomhedens rengøringsarbejde
         </p>
+        
+        <!-- Statistikkort med overblik over arbejdsopgaver -->
+        <div class="dashboard-statistics">
+            
+            <div class="stat-card">
+                <h3>@dailyWorkTasks.Count</h3>
+                <p>Arbejdsopgaver i dag</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>@inProgressCount</h3>
+                <p>Igangværende</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>@completedTodayCount</h3>
+                <p>Afsluttede i dag</p>
+            </div>
+
+        </div>
+
+        <!-- Oversigt over dagens arbejdsopgaver -->
+        <h2>Dagens arbejdsopgaver</h2>
+
+    @if (dailyWorkTasks.Count == 0)
+    {
+        <p>Ingen arbejdsopgaver planlagt til i dag.</p>
+    }
+    else
+    {
+        <div class="dashboard-table-container">
+            <table class="dashboard-table">
+
+                <thead>
+                <tr>
+                    <th>Starttidspunkt</th>
+                    <th>Adresse</th>
+                    <th>Assistent</th>
+                    <th>Status</th>
+                </tr>
+                </thead>
+
+                <tbody>
+                @foreach (WorkTask workTask in dailyWorkTasks)
+                {
+                    <tr>
+                        <td>
+                            @workTask.PlannedStartTime?.ToLocalTime().ToString("HH:mm")
+                        </td>
+
+                        <td>@workTask.Address</td>
+
+                        <td>@GetAssistantName(workTask)</td>
+
+                        <td>
+                            <span class="task-status @workTask.Status">
+                                @GetStatusText(workTask.Status)
+                            </span>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+
+            </table>
+        </div>
+    }
+    
+    <!-- Genveje til dashboardets vigtigste funktioner -->
+    <div class="dashboard-actions">
+
+        <a href="/worktask/create" class="action-button">
+            Opret arbejdsopgave
+        </a>
+
+        <a href="/worktask" class="action-button">
+            Tildel arbejdsopgave
+        </a>
+
+        <a href="/workcalendar" class="action-button">
+            Se kalender
+        </a>
 
     </div>
-}
-else
-{
-    <p>Indlæser eller ingen adgang til siden.</p>
+
+    </div>
 }
 
 @code {
 
+    // Gemmer alle arbejdsopgaver fra databasen
+    private List<WorkTask> workTasks = new List<WorkTask>();
+
+    // Gemmer alle medarbejdere fra databasen
+    private List<User> users = new List<User>();
+
     // Angiver om brugeren har adgang til dashboardet
     private bool isAuthorized = false;
 
+    // Angiver om siden stadig indlæser data
+    private bool isLoading = true;
+
+    // Gemmer eventuelle fejlbeskeder
+    private string errorMessage = "";
+
     /* OnInitializedAsync():
      * 1. Kontrollerer, om brugeren er logget ind.
-     * 2. Kontrollerer, om brugeren har rollen Manager.
-     * 3. Giver adgang til dashboardet.
+     * 2. Kontrollerer, om brugeren har adgang til dashboardet.
+     * 3. Henter arbejdsopgaver og medarbejdere.
+     * 4. Håndterer eventuelle fejl.
+     * 5. Afslutter indlæsningen.
      */
     protected override async Task OnInitializedAsync()
     {
-        if (await login.IsLoggedIn() == false)
+        try
         {
-            return;
+            // Kontrollerer, om brugeren er logget ind
+            if (await login.IsLoggedIn() == false)
+            {
+                return;
+            }
+
+            // Kontrollerer brugerens rolle
+            if (await login.GetUserRole() == "Manager")
+            {
+                isAuthorized = true;
+
+                // Henter alle arbejdsopgaver
+                await GetWorkTasks();
+
+                // Henter alle medarbejdere
+                await GetUsers();
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = "Kunne ikke indlæse dashboardet.";
+
+            Console.WriteLine(ex.Message);
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    /* GetWorkTasks():
+     * 1. Sender en GET-request til Backend.
+     * 2. Modtager alle arbejdsopgaver som JSON.
+     * 3. Gemmer arbejdsopgaverne i listen workTasks.
+     */
+    private async Task GetWorkTasks()
+    {
+        workTasks = await Http.GetFromJsonAsync<List<WorkTask>>(
+            "api/worktask") ?? new List<WorkTask>();
+    }
+
+    /* GetUsers():
+     * 1. Sender en GET-request til Backend.
+     * 2. Modtager alle medarbejdere som JSON.
+     * 3. Gemmer medarbejderne i listen users.
+     */
+    private async Task GetUsers()
+    {
+        users = await Http.GetFromJsonAsync<List<User>>(
+            "api/user") ?? new List<User>();
+    }
+    
+    /* GetDailyWorkTasks():
+     * 1. Gennemgår alle arbejdsopgaver.
+     * 2. Filtrerer efter dagens dato.
+     * 3. Sorterer efter planlagt starttidspunkt.
+     * 4. Returnerer dagens arbejdsopgaver.
+     */
+    private List<WorkTask> GetDailyWorkTasks()
+    {
+        return workTasks
+            .Where(workTask => workTask.PlannedStartTime?.ToLocalTime().Date == DateTime.Today)
+            .OrderBy(workTask => workTask.PlannedStartTime)
+            .ToList();
+    }
+    
+    /* GetAssistantName():
+     * 1. Kontrollerer, om arbejdsopgaven er tildelt.
+     * 2. Finder medarbejderen ud fra AssignedToUserID.
+     * 3. Returnerer medarbejderens fulde navn.
+     */
+    private string GetAssistantName(WorkTask workTask)
+    {
+        if (workTask.AssignedToUserID == null)
+        {
+            return "Ikke tildelt";
         }
 
-        if (await login.GetUserRole() == "Manager")
+        foreach (User user in users)
         {
-            isAuthorized = true;
+            if (user.Id == workTask.AssignedToUserID)
+            {
+                return $"{user.FirstName} {user.LastName}";
+            }
+        }
+
+        return "Ukendt assistent";
+    }
+    
+    /* GetStatusText():
+     * Oversætter arbejdsopgavens status til dansk.
+     * Ændrer ikke den oprindelige værdi i databasen.
+     */
+    private string GetStatusText(string status)
+    {
+        switch (status)
+        {
+            case "Unassigned":
+                return "Ikke tildelt";
+
+            case "Assigned":
+                return "Planlagt";
+
+            case "InProgress":
+                return "Igangværende";
+
+            case "Completed":
+                return "Afsluttet";
+
+            case "Cancelled":
+                return "Annulleret";
+
+            default:
+                return status;
         }
     }
 }
