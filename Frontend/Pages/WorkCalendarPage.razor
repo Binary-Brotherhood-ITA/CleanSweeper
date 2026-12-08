@@ -178,6 +178,15 @@
                                         @GetStatusText(workTask.Status)
                                     </span>
                                 </td>
+                                @if (userRole == "Assistant")
+                                {
+                                    <td>
+                                        <a class="action-button"
+                                           href="@($"/worktask/details/{workTask.Id}")">
+                                            Se detaljer
+                                        </a>
+                                    </td>
+                                }
                             </tr>
                         }
                         </tbody>

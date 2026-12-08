@@ -1,0 +1,257 @@
+﻿
+@page "/worktask/details/{Id:int}"
+@using Core
+@inject HttpClient Http
+@inject LoginService login
+
+<PageTitle>Arbejdsopgave</PageTitle>
+
+@if (workTask != null)
+{
+    <div class="task-details-page">
+
+        <a class="back-link" href="/workcalendar">
+            ← Tilbage til kalender
+        </a>
+
+        <div class="task-header">
+            <h1>Arbejdsopgave</h1>
+
+            <span class="task-status @workTask.Status">
+                @GetStatusText()
+            </span>
+        </div>
+
+        <div class="task-information">
+
+            <p class="task-id">@($"AO-{workTask.Id:D3}")</p>
+
+            <h2>@workTask.Address</h2>
+
+            <div class="information-grid">
+
+                <div class="information-item">
+                    <label>Dato</label>
+                    <p>@workTask.PlannedStartTime?.ToLocalTime().ToString("dd/MM/yyyy")</p>
+                </div>
+
+                <div class="information-item">
+                    <label>Tidspunkt</label>
+                    <p>
+                        @workTask.PlannedStartTime?.ToLocalTime().ToString("HH:mm")
+                        – @GetEndTime()
+                    </p>
+                </div>
+
+                <div class="information-item">
+                    <label>Estimeret arbejdstid</label>
+                    <p>@workTask.EstWorkTime min.</p>
+                </div>
+
+                <div class="information-item">
+                    <label>Kontaktperson</label>
+                    <p>@workTask.ContactName</p>
+                </div>
+
+                <div class="information-item">
+                    <label>Telefonnummer</label>
+                    <p>@workTask.ContactPhone</p>
+                </div>
+
+            </div>
+
+            <div class="task-note">
+                <label>Særlige forhold</label>
+                <p>@workTask.WorkTaskNote</p>
+            </div>
+
+        </div>
+
+        <h2>Lokaler og rengøringsopgaver</h2>
+
+        <div class="room-grid">
+
+            @foreach (Room room in workTask.Rooms)
+            {
+                <div class="room-card">
+
+                    <h3>@room.Name</h3>
+                    <p class="room-type">@room.Type</p>
+
+                    <ul>
+                        @foreach (CleaningTask task in room.CleaningTasks)
+                        {
+                            <li>@task.Name</li>
+                        }
+                    </ul>
+
+                    <div class="room-note">
+                        <label>Særlige forhold</label>
+                        <p>@room.RoomNote</p>
+                    </div>
+
+                </div>
+            }
+
+        </div>
+
+        <p>@message</p>
+
+        <div class="task-buttons">
+
+            <a class="back-button" href="/workcalendar">
+                Tilbage
+            </a>
+
+            @if (workTask.Status == "Assigned")
+            {
+                <button @onclick='() => ChangeStatus("start")'>
+                    Start arbejdsopgave
+                </button>
+            }
+            else if (workTask.Status == "InProgress")
+            {
+                <button @onclick='() => ChangeStatus("complete")'>
+                    Afslut arbejdsopgave
+                </button>
+            }
+
+        </div>
+
+    </div>
+}
+else
+{
+    <p>@message</p>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private WorkTask? workTask;
+    private int userID;
+    private string message = "Indlæser arbejdsopgave...";
+
+    // Kontrollerer brugerens adgang
+    protected override async Task OnInitializedAsync()
+    {
+        if (await login.IsLoggedIn() == false)
+        {
+            message = "Du er ikke logget ind.";
+            return;
+        }
+
+        if (await login.GetUserRole() != "Assistant")
+        {
+            message = "Du har ikke adgang.";
+            return;
+        }
+
+        userID = await login.GetUserId();
+
+        await GetWorkTask();
+    }
+
+    // Finder assistentens arbejdsopgave
+    private async Task GetWorkTask()
+    {
+        try
+        {
+            List<WorkTask> tasks =
+                await Http.GetFromJsonAsync<List<WorkTask>>(
+                    "api/worktask") ?? new();
+
+            workTask = null;
+
+            foreach (WorkTask task in tasks)
+            {
+                if (task.Id == Id)
+                {
+                    if (task.AssignedToUserID == userID)
+                    {
+                        workTask = task;
+                        message = "";
+                        return;
+                    }
+                }
+            }
+
+            message = "Arbejdsopgaven blev ikke fundet.";
+        }
+        catch
+        {
+            message = "Kunne ikke hente arbejdsopgaven.";
+        }
+    }
+
+    // Starter eller afslutter arbejdsopgaven
+    private async Task ChangeStatus(string action)
+    {
+        try
+        {
+            HttpResponseMessage response =
+                await Http.PutAsJsonAsync(
+                    $"api/worktask/{Id}/{action}",
+                    new { AssistantId = userID });
+
+            if (response.IsSuccessStatusCode)
+            {
+                await GetWorkTask();
+            }
+            else
+            {
+                message = await response.Content.ReadAsStringAsync();
+            }
+        }
+        catch
+        {
+            message = "Kunne ikke opdatere arbejdsopgaven.";
+        }
+    }
+
+    // Beregner det estimerede sluttidspunkt
+    private string GetEndTime()
+    {
+        if (workTask?.PlannedStartTime == null)
+        {
+            return "-";
+        }
+
+        if (workTask.EstWorkTime == null)
+        {
+            return "-";
+        }
+
+        DateTime endTime = workTask.PlannedStartTime.Value
+            .AddMinutes(workTask.EstWorkTime.Value);
+
+        return endTime.ToLocalTime().ToString("HH:mm");
+    }
+
+    // Oversætter status til dansk
+    private string GetStatusText()
+    {
+        if (workTask?.Status == "Assigned")
+        {
+            return "Planlagt";
+        }
+
+        if (workTask?.Status == "InProgress")
+        {
+            return "Igangværende";
+        }
+
+        if (workTask?.Status == "Completed")
+        {
+            return "Afsluttet";
+        }
+
+        if (workTask?.Status == "Cancelled")
+        {
+            return "Annulleret";
+        }
+
+        return "Ikke tildelt";
+    }
+}
