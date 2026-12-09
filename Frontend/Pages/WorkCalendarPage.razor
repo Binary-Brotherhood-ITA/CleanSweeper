@@ -152,6 +152,11 @@
                             <th>Estimeret sluttidspunkt</th>
                             <th>Estimeret arbejdstid</th>
                             <th>Status</th>
+                            
+                            @if (userRole == "Assistant")
+                            { 
+                                <th>Handling</th>
+                            }
                         </tr>
                         </thead>
 
