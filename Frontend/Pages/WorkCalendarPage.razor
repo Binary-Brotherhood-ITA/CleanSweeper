@@ -312,7 +312,7 @@
         }
 
         return workTasks.Where(workTask =>
-            workTask.AssignedToUserID == assistantID
+            workTask.AssignedToUserIDs.Contains(assistantID.Value)
         ).ToList();
     }
     

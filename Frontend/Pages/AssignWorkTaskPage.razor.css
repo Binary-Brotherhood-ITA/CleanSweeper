@@ -181,3 +181,16 @@ h1 {
         overflow-x: auto;
     }
 }
+
+::deep .assistant-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+}
+
+::deep .assistant-option input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: #176858;
+}
