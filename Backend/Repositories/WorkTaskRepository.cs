@@ -95,7 +95,7 @@ namespace Backend.Repositories
                 return false;
             }
         }
-
+        
         // Kontrollerer om brugeren har tilknyttede arbejdsopgaver
         public bool HasWorkTasks(int userID)
         {
