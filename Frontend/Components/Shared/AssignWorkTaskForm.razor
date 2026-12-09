@@ -32,7 +32,22 @@
 
                     <label>Startdato</label>
 
-                    <InputDate @bind-Value="assignment.StartDate" />
+                    <!-- Dropdown til valg af startdato -->
+                    <InputSelect @bind-Value="assignment.StartDate">
+
+                        <option value="">Vælg dato</option>
+
+                        @for (int i = 0; i < 365; i++)
+                        {
+                            // Opretter en dato for hver dag fra dags dato
+                            DateTime date = DateTime.Today.AddDays(i);
+
+                            <option value="@date.ToString()">
+                                @date.ToString("dd-MM-yyyy")
+                            </option>
+                        }
+
+                    </InputSelect>
 
                 </div>
 
@@ -40,7 +55,26 @@
 
                     <label>Starttidspunkt</label>
 
-                    <InputDate Type="InputDateType.Time" @bind-Value="assignment.StartTime" />
+                    <!-- Dropdown til valg af starttidspunkt -->
+                    <InputSelect @bind-Value="assignment.StartTime">
+
+                        <option value="">Vælg tidspunkt</option>
+
+                        @for (int hour = 0; hour < 24; hour++)
+                        {
+                            // Opretter tidspunkter med 15 minutters interval
+                            for (int minute = 0; minute < 60; minute += 15)
+                            {
+                                // Sammensætter timer og minutter
+                                TimeOnly time = new TimeOnly(hour, minute);
+
+                                <option value="@time.ToString()">
+                                    @time.ToString("HH':'mm")
+                                </option>
+                            }
+                        }
+
+                    </InputSelect>
 
                 </div>
 
@@ -64,6 +98,26 @@
                 </div>
 
             </div>
+
+            <!-- Beregner og viser arbejdsopgavens estimerede sluttidspunkt -->
+
+            @if (assignment.StartDate != null &&
+                 assignment.StartTime != null &&
+                 CurrentWorkTask.EstWorkTime != null)
+            {
+                // Sammensætter den valgte startdato og starttid
+                DateTime startTime = assignment.StartDate.Value.Date
+                    .Add(assignment.StartTime.Value.ToTimeSpan());
+
+                // Lægger den estimerede arbejdstid til starttidspunktet
+                DateTime endTime = startTime
+                    .AddMinutes(CurrentWorkTask.EstWorkTime.Value);
+
+                <!-- Viser den beregnede slutdato og sluttid -->
+                <label>Estimeret sluttidspunkt</label>
+
+                <p>@endTime.ToString("dd-MM-yyyy HH':'mm")</p>
+            }
 
             <!-- Validering og statusbesked -->
 
@@ -123,8 +177,11 @@
                 {
                     <tr>
                         <td>@assistant.FirstName @assistant.LastName</td>
+
                         <td>Ingen arbejdsopgaver</td>
+
                         <td>-</td>
+
                         <td>-</td>
 
                         <td>
