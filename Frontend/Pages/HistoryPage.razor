@@ -229,68 +229,58 @@
         return actualWorkTime.TotalMinutes.ToString("0") + " min.";
     }
 
-    /* GetAssistantNames() (US-32):
-     * 1. Gennemgår alle afsluttede arbejdsopgaver.
-     * 2. Finder den tildelte brugers ID.
-     * 3. Henter brugerens navn fra Backend.
-     * 4. Gemmer ID og navn i vores Dictionary.
-     */
-    private async Task GetAssistantNames()
+    // Henter navnene på alle tildelte assistenter
+private async Task GetAssistantNames()
+{
+    foreach (WorkTask workTask in completedWorkTasks)
     {
-        foreach (WorkTask workTask in completedWorkTasks)
+        foreach (int userID in workTask.AssignedToUserIDs)
         {
-            // Springer arbejdsopgaver uden en tildelt bruger over
-            if (workTask.AssignedToUserID == null)
-            {
-                continue;
-            }
-
-            int userID = workTask.AssignedToUserID.Value;
-
-            // Kontrollerer, om navnet allerede er hentet
             if (!assistantNames.ContainsKey(userID))
             {
-                using var response = await Http.GetAsync($"api/user/{userID}/name");
+                using var response =
+                    await Http.GetAsync($"api/user/{userID}/name");
 
                 if (response.IsSuccessStatusCode)
                 {
-                    string? name = await response.Content.ReadFromJsonAsync<string>();
+                    string? name =
+                        await response.Content.ReadFromJsonAsync<string>();
 
                     assistantNames[userID] = name ?? "Ukendt bruger";
                 }
-                else if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
-                {
-                    assistantNames[userID] = "Ukendt bruger";
-                }
                 else
                 {
-                    assistantNames[userID] = "Kunne ikke hente navn";
+                    assistantNames[userID] = "Ukendt bruger";
                 }
             }
         }
     }
+}
 
-    /* GetAssistantName():
-     * 1. Kontrollerer, om arbejdsopgaven har en tildelt bruger.
-     * 2. Finder brugerens navn i vores Dictionary.
-     * 3. Returnerer navnet til tabellen.
-     */
-    private string GetAssistantName(WorkTask workTask)
+// Samler navnene på arbejdsopgavens assistenter
+private string GetAssistantName(WorkTask workTask)
+{
+    if (workTask.AssignedToUserIDs.Count == 0)
     {
-        if (workTask.AssignedToUserID == null)
-        {
-            return "Ikke tildelt";
-        }
+        return "Ikke tildelt";
+    }
 
-        int userID = workTask.AssignedToUserID.Value;
+    List<string> names = new();
 
+    foreach (int userID in workTask.AssignedToUserIDs)
+    {
         if (assistantNames.ContainsKey(userID))
         {
-            return assistantNames[userID];
+            names.Add(assistantNames[userID]);
         }
-
-        return "Ukendt bruger";
+        else
+        {
+            names.Add("Ukendt bruger");
+        }
     }
+
+    return string.Join(", ", names);
+}
     
     /* GetFilteredWorkTasks() (US-33):
      * 1. Opretter en liste med alle afsluttede arbejdsopgaver.

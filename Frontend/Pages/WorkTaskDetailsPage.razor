@@ -168,7 +168,7 @@ else
             {
                 if (task.Id == Id)
                 {
-                    if (task.AssignedToUserID == userID)
+                    if (task.AssignedToUserIDs.Contains(userID))
                     {
                         workTask = task;
                         message = "";

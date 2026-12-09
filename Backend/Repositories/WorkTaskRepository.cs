@@ -100,8 +100,7 @@ namespace Backend.Repositories
         public bool HasWorkTasks(int userID)
         {
             // Undersøger om brugeren har oprettet en arbejdsopgave
-            WorkTask? createdTask = _worktasks.Find(
-                w => w.CreatedByUserID == userID).FirstOrDefault();
+            WorkTask? createdTask = _worktasks.Find(w => w.CreatedByUserID == userID).FirstOrDefault();
 
             if (createdTask != null)
             {
@@ -109,8 +108,7 @@ namespace Backend.Repositories
             }
 
             // Undersøger om brugeren er tildelt en arbejdsopgave
-            WorkTask? assignedTask = _worktasks.Find(
-                w => w.AssignedToUserID == userID).FirstOrDefault();
+            WorkTask? assignedTask = _worktasks.Find(w => w.AssignedToUserIDs.Contains(userID)).FirstOrDefault();
 
             if (assignedTask != null)
             {
@@ -119,16 +117,16 @@ namespace Backend.Repositories
 
             return false;
         }
-        // Tildeler en arbejdsopgave til en assistent
-        public bool AssignWorkTask(int workTaskId, int assistantId,
-            DateTime plannedStartTime)
+        // Tildeler en arbejdsopgave til en eller flere assistenter
+        public bool AssignWorkTask(int workTaskId,
+            List<int> assistantIds, DateTime plannedStartTime)
         {
             try
             {
                 UpdateResult result = _worktasks.UpdateOne(
                     w => w.Id == workTaskId && w.Status == "Unassigned",
                     Builders<WorkTask>.Update
-                        .Set(w => w.AssignedToUserID, assistantId)
+                        .Set(w => w.AssignedToUserIDs, assistantIds)
                         .Set(w => w.PlannedStartTime, plannedStartTime)
                         .Set(w => w.Status, "Assigned"));
 
@@ -152,13 +150,8 @@ namespace Backend.Repositories
         {
             try
             {
-                UpdateResult result = _worktasks.UpdateOne(
-                    w => w.Id == workTaskId
-                         && w.AssignedToUserID == assistantId
-                         && w.Status == "Assigned",
-                    Builders<WorkTask>.Update
-                        .Set(w => w.StartedAt, DateTime.UtcNow)
-                        .Set(w => w.Status, "InProgress"));
+                UpdateResult result = _worktasks.UpdateOne(w => w.Id == workTaskId && w.AssignedToUserIDs.Contains(assistantId) && w.Status == "Assigned",
+                    Builders<WorkTask>.Update.Set(w => w.StartedAt, DateTime.UtcNow).Set(w => w.Status, "InProgress"));
 
                 if (result.ModifiedCount > 0)
                 {
@@ -182,7 +175,7 @@ namespace Backend.Repositories
             {
                 UpdateResult result = _worktasks.UpdateOne(
                     w => w.Id == workTaskId
-                         && w.AssignedToUserID == assistantId
+                         && w.AssignedToUserIDs.Contains(assistantId)
                          && w.Status == "InProgress"
                          && w.StartedAt != null,
                     Builders<WorkTask>.Update

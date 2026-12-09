@@ -117,7 +117,7 @@ namespace Backend.Controllers
             }
         }
         
-        // Tildeler en arbejdsopgave til en assistent
+        // Tildeler arbejdsopgaven til en eller flere assistenter
         [HttpPut("{id}/assign")]
         public IActionResult AssignWorkTask(int id, AssignWorkTaskRequest request)
         {
@@ -130,34 +130,47 @@ namespace Backend.Controllers
 
             if (workTask.Status != "Unassigned")
             {
-                return BadRequest("Arbejdsopgaven er allerede tildelt eller afsluttet.");
+                return BadRequest("Arbejdsopgaven er allerede tildelt.");
             }
 
-            UserAccount? assistant = uar.GetUserAccountByUserID(request.AssistantId);
+            List<int> selectedIds = new();
 
-            if (assistant == null)
+            // Kontrollerer hver valgt assistent
+            foreach (int assistantId in request.AssistantIds)
             {
-                return BadRequest("Assistenten findes ikke.");
+                UserAccount? assistant = uar.GetUserAccountByUserID(assistantId);
+
+                if (assistant == null)
+                {
+                    return BadRequest("Assistenten findes ikke.");
+                }
+
+                if (assistant.Role != "Assistant")
+                {
+                    return BadRequest("Brugeren er ikke en assistent.");
+                }
+
+                if (assistant.IsActive == false)
+                {
+                    return BadRequest("Assistentens konto er deaktiveret.");
+                }
+
+                if (selectedIds.Contains(assistantId))
+                {
+                    return BadRequest("Assistenten er allerede valgt.");
+                }
+
+                selectedIds.Add(assistantId);
             }
 
-            if (assistant.Role != "Assistant")
-            {
-                return BadRequest("Brugeren er ikke en assistent.");
-            }
+            DateTime plannedStartTime = request.PlannedStartTime!.Value.ToUniversalTime();
 
-            if (assistant.IsActive == false)
-            {
-                return BadRequest("Assistentens konto er deaktiveret.");
-            }
-
-            DateTime plannedStartTime = request.PlannedStartTime!.Value;
-
-            if (plannedStartTime.ToUniversalTime() < DateTime.UtcNow)
+            if (plannedStartTime < DateTime.UtcNow)
             {
                 return BadRequest("Starttidspunktet må ikke ligge i fortiden.");
             }
 
-            bool assigned = wtr.AssignWorkTask(id, request.AssistantId, plannedStartTime.ToUniversalTime());
+            bool assigned = wtr.AssignWorkTask(id, selectedIds, plannedStartTime);
 
             if (assigned)
             {
@@ -243,7 +256,7 @@ namespace Backend.Controllers
                 return StatusCode(403, "Assistentens konto er deaktiveret.");
             }
 
-            if (workTask.AssignedToUserID != assistantId)
+            if (!workTask.AssignedToUserIDs.Contains(assistantId))
             {
                 return StatusCode(403, "Arbejdsopgaven er ikke tildelt assistenten.");
             }
@@ -296,8 +309,9 @@ namespace Backend.Controllers
     // Modtager oplysninger om tildelingen fra frontend
     public class AssignWorkTaskRequest
     {
-        [Range(1, int.MaxValue, ErrorMessage = "Vælg en assistent.")]
-        public int AssistantId { get; set; }
+        [Required]
+        [MinLength(1, ErrorMessage = "Vælg mindst én assistent.")]
+        public List<int> AssistantIds { get; set; } = new();
 
         [Required(ErrorMessage = "Vælg startdato og tidspunkt.")]
         public DateTime? PlannedStartTime { get; set; }

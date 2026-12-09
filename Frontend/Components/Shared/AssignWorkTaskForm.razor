@@ -80,20 +80,22 @@
 
                 <div class="form-column">
 
-                    <label>Vælg assistent</label>
+                    <label>Vælg assistenter</label>
 
-                    <InputSelect @bind-Value="assignment.AssistantId">
+                    @foreach (User assistant in Assistants)
+                    {
+                        <label class="assistant-option">
 
-                        <option value="0">Vælg assistent</option>
+                            <input type="checkbox"
+                                   checked="@assignment.AssistantIds.Contains(assistant.Id)"
+                                   @onchange="() => ToggleAssistant(assistant.Id)" />
 
-                        @foreach (User assistant in Assistants)
-                        {
-                            <option value="@assistant.Id">
-                                @assistant.FirstName @assistant.LastName
-                            </option>
-                        }
+                            @assistant.FirstName @assistant.LastName
 
-                    </InputSelect>
+                        </label>
+                    }
+
+                    <p>@assignment.AssistantIds.Count assistent(er) valgt</p>
 
                 </div>
 
@@ -277,8 +279,7 @@ else
                     $"api/worktask/{CurrentWorkTask.Id}/assign",
                     new
                     {
-                        AssistantId = assignment.AssistantId,
-                        PlannedStartTime = plannedStartTime.ToUniversalTime()
+                        AssistantIds = assignment.AssistantIds,PlannedStartTime = plannedStartTime.ToUniversalTime()
                     });
 
             if (response.IsSuccessStatusCode)
@@ -309,7 +310,7 @@ else
 
         foreach (WorkTask task in WorkTasks)
         {
-            if (task.AssignedToUserID == assistantId)
+            if (task.AssignedToUserIDs.Contains(assistantId))
             {
                 if (task.PlannedStartTime?.ToLocalTime().Date
                     == assignment.StartDate.Value.Date)
@@ -344,7 +345,7 @@ else
 
         foreach (WorkTask task in WorkTasks)
         {
-            if (task.AssignedToUserID == assistantId)
+            if (task.AssignedToUserIDs.Contains(assistantId))
             {
                 if (task.Status != "Cancelled")
                 {
@@ -414,6 +415,21 @@ else
 
         return "Ikke tildelt";
     }
+    
+    // Tilføjer eller fjerner en valgt assistent
+    private void ToggleAssistant(int assistantId)
+    {
+        if (assignment.AssistantIds.Contains(assistantId))
+        {
+            assignment.AssistantIds.Remove(assistantId);
+        }
+        else
+        {
+            assignment.AssistantIds.Add(assistantId);
+        }
+    }
+    
+    
 
 
     // Formularens oplysninger og validering
@@ -425,7 +441,7 @@ else
         [Required(ErrorMessage = "Vælg et starttidspunkt.")]
         public TimeOnly? StartTime { get; set; }
 
-        [Range(1, int.MaxValue, ErrorMessage = "Vælg en assistent.")]
-        public int AssistantId { get; set; }
+        [MinLength(1, ErrorMessage = "Vælg mindst én assistent.")]
+        public List<int> AssistantIds { get; set; } = new();
     }
 }
