@@ -45,35 +45,17 @@ namespace Backend.Controllers
 
             return Ok(workTasks);
         }
-
-
+        
         // Opretter arbejdsopgaven
         [HttpPost]
         public IActionResult CreateWorkTask(WorkTask workTask)
         {
-            foreach (Room room in workTask.Rooms)
+            // Validerer lokaler og rengøringsopgaver
+            IActionResult? error = ValidateRooms(workTask);
+
+            if (error != null)
             {
-                if (room == null)
-                {
-                    return BadRequest("Ugyldigt lokale.");
-                }
-
-                List<int> taskIds = new();
-
-                foreach (CleaningTask task in room.CleaningTasks)
-                {
-                    if (task == null)
-                    {
-                        return BadRequest("Ugyldig rengøringsopgave.");
-                    }
-
-                    if (taskIds.Contains(task.Id))
-                    {
-                        return BadRequest("Rengøringsopgaven er allerede tilføjet.");
-                    }
-
-                    taskIds.Add(task.Id);
-                }
+                return error;
             }
 
             WorkTask? created = wtr.CreateWorkTask(workTask);
@@ -85,6 +67,53 @@ namespace Backend.Controllers
             else
             {
                 return StatusCode(500);
+            }
+        }
+        
+        /* UpdateWorkTask():
+         * 1. Kontrollerer, om arbejdsopgaven eksisterer.
+         * 2. Kontrollerer, om arbejdsopgaven må redigeres.
+         * 3. Kontrollerer, om arbejdsopgavens ID stemmer overens.
+         * 4. Opdaterer arbejdsopgaven gennem repositoryet.
+         * 5. Returnerer en HTTP-response.
+         */
+        [HttpPut("{id}")]
+        public IActionResult UpdateWorkTask(int id, WorkTask workTask)
+        {
+            WorkTask? existingTask = wtr.GetWorkTaskByID(id);
+
+            if (existingTask == null)
+            {
+                return NotFound("Arbejdsopgaven findes ikke.");
+            }
+
+            if (existingTask.Status != "Unassigned" && existingTask.Status != "Assigned")
+            {
+                return BadRequest("Arbejdsopgaven kan ikke redigeres.");
+            }
+
+            if (workTask.Id != id)
+            {
+                return BadRequest("Arbejdsopgavens ID stemmer ikke overens.");
+            }
+
+            // Validerer lokaler og rengøringsopgaver
+            IActionResult? error = ValidateRooms(workTask);
+
+            if (error != null)
+            {
+                return error;
+            }
+
+            bool updated = wtr.UpdateWorkTask(workTask);
+            
+            if (updated)
+            {
+                return Ok("Arbejdsopgaven er opdateret.");
+            }
+            else
+            {
+                return StatusCode(500, "Arbejdsopgaven kunne ikke opdateres.");
             }
         }
         
@@ -226,9 +255,44 @@ namespace Backend.Controllers
 
             return null;
         }
+
+        /* ValidateRooms():
+         * 1. Gennemgår arbejdsopgavens lokaler.
+         * 2. Kontrollerer lokalernes rengøringsopgaver.
+         * 3. Kontrollerer, om der er dubletter.
+         * 4. Returnerer null, hvis valideringen lykkes.
+         */
+        private IActionResult? ValidateRooms(WorkTask workTask)
+        {
+            foreach (Room room in workTask.Rooms)
+            {
+                if (room == null)
+                {
+                    return BadRequest("Ugyldigt lokale.");
+                }
+
+                List<int> taskIds = new();
+
+                foreach (CleaningTask task in room.CleaningTasks)
+                {
+                    if (task == null)
+                    {
+                        return BadRequest("Ugyldig rengøringsopgave.");
+                    }
+
+                    if (taskIds.Contains(task.Id))
+                    {
+                        return BadRequest("Rengøringsopgaven er allerede tilføjet.");
+                    }
+
+                    taskIds.Add(task.Id);
+                }
+            }
+
+            return null;
+        }
     }
-    
-   
+
     // Modtager oplysninger om tildelingen fra frontend
     public class AssignWorkTaskRequest
     {

@@ -1,5 +1,6 @@
 @inject HttpClient Http
 @inject LoginService login
+@inject NavigationManager navigation
 
 <!-- Formular til arbejdsopgaven -->
 
@@ -72,8 +73,15 @@
             }
 
             <button type="submit">
-                Gem lokale
+                @(editingRoom == null ? "Gem lokale" : "Gem ændringer")
             </button>
+
+            @if (editingRoom != null)
+            {
+                <button type="button" @onclick="CancelRoomEdit">
+                    Fortryd redigering
+                </button>
+            }
 
         </div>
 
@@ -171,7 +179,12 @@
 
             <strong>@item.Name - @item.Type</strong>
 
-            <button type="button" @onclick="() => RemoveRoom(item)">
+            <button type="button" @onclick="() => EditRoom(item)">
+                Rediger
+            </button>
+
+            <button type="button" @onclick="() => RemoveRoom(item)"
+                    disabled="@(editingRoom == item)">
                 Fjern
             </button>
 
@@ -193,18 +206,21 @@
 
 <div class="bottom-buttons">
 
-    <button type="button" @onclick="ResetForm">
+    <button type="button" @onclick="CancelForm">
         Annuller
     </button>
 
-    <button type="submit" form="work-task-form">
-        Gem arbejdsopgave
+    <button type="submit" form="work-task-form"
+            disabled="@(Id != null && workTask.Id != Id)">
+        @(Id == null ? "Gem arbejdsopgave" : "Gem ændringer")
     </button>
 
 </div>
 
 
 @code {
+    [Parameter]
+    public int? Id { get; set; }
 
     // Lister med rengøringsopgaver og servicepakker fra databasen
     private List<CleaningTask> cleaningTasks = new();
@@ -213,6 +229,7 @@
     // Formularens variabler
     private WorkTask workTask = new WorkTask();
     private Room room = new Room();
+    private Room? editingRoom = null;
     
     private int selectedTaskId = 0;
     private int selectedPackageId = 0;
@@ -224,6 +241,51 @@
     {
         await GetCleaningTasks();
         await GetServicePackages();
+
+        if (Id != null)
+        {
+            await GetWorkTask();
+        }
+    }
+    
+    /* GetWorkTask():
+     * 1. Henter arbejdsopgaver fra backend.
+     * 2. Finder arbejdsopgaven ud fra dens ID.
+     * 3. Kontrollerer, om arbejdsopgaven må redigeres.
+     * 4. Udfylder formularen med eksisterende oplysninger.
+     */
+    private async Task GetWorkTask()
+    {
+        try
+        {
+            List<WorkTask>? workTasks =
+                await Http.GetFromJsonAsync<List<WorkTask>>("api/worktask");
+
+            if (workTasks != null)
+            {
+                foreach (WorkTask task in workTasks)
+                {
+                    if (task.Id == Id)
+                    {
+                        if (task.Status != "Unassigned" &&
+                            task.Status != "Assigned")
+                        {
+                            message = "Arbejdsopgaven kan ikke redigeres.";
+                            return;
+                        }
+
+                        workTask = task;
+                        return;
+                    }
+                }
+            }
+
+            message = "Arbejdsopgaven findes ikke.";
+        }
+        catch
+        {
+            message = "Kunne ikke hente arbejdsopgaven.";
+        }
     }
 
 
@@ -396,30 +458,95 @@
     }
 
 
-    // Tilføjer et lokale til arbejdsopgaven
+    /* AddRoom():
+     * 1. Tilføjer et nyt lokale eller opdaterer et eksisterende.
+     * 2. Nulstiller lokaleformularen.
+     */
     private void AddRoom()
     {
-        workTask.Rooms.Add(room);
+        if (editingRoom == null)
+        {
+            workTask.Rooms.Add(room);
 
+            message = "Lokalet er tilføjet.";
+        }
+        else
+        {
+            int index = workTask.Rooms.IndexOf(editingRoom);
+
+            if (index == -1)
+            {
+                message = "Lokalet findes ikke længere.";
+                return;
+            }
+
+            workTask.Rooms[index] = room;
+
+            message = "Lokalet er opdateret.";
+        }
+
+        editingRoom = null;
+        room = new Room();
+
+        selectedTaskId = 0;
+        selectedPackageId = 0;
+    }
+    
+    /* EditRoom():
+     * 1. Kontrollerer, om et lokale mangler at blive gemt.
+     * 2. Gemmer en reference til det valgte lokale.
+     * 3. Kopierer lokalets oplysninger til formularen.
+     */
+    private void EditRoom(Room item)
+    {
+        if (RoomNotFinished())
+        {
+            message = "Husk at gemme det nuværende lokale først.";
+            return;
+        }
+
+        editingRoom = item;
+
+        room = new Room
+        {
+            Name = item.Name,
+            Type = item.Type,
+            RoomNote = item.RoomNote,
+            CleaningTasks = new List<CleaningTask>(item.CleaningTasks)
+        };
+
+        selectedTaskId = 0;
+        selectedPackageId = 0;
+
+        message = "Du redigerer nu lokalet.";
+    }
+    
+    // Fortryder redigeringen af lokalet
+    private void CancelRoomEdit()
+    {
+        editingRoom = null;
         room = new Room();
 
         selectedTaskId = 0;
         selectedPackageId = 0;
 
-        message = "Lokalet er tilføjet.";
+        message = "Redigeringen er annulleret.";
     }
-
-
+    
     // Fjerner et lokale fra arbejdsopgaven
     private void RemoveRoom(Room item)
     {
         workTask.Rooms.Remove(item);
     }
-
-
+    
     // Kontrollerer om et lokale mangler at blive gemt
     private bool RoomNotFinished()
     {
+        if (editingRoom != null)
+        {
+            return true;
+        }
+        
         if (!string.IsNullOrWhiteSpace(room.Name))
         {
             return true;
@@ -452,9 +579,12 @@
 
         return false;
     }
-
-
-    // Gemmer arbejdsopgaven med dens lokaler
+    
+    /* SubmitWorkTask():
+     * 1. Kontrollerer, om et lokale mangler at blive gemt.
+     * 2. Opretter eller opdaterer arbejdsopgaven.
+     * 3. Viser en besked om resultatet.
+     */
     private async Task SubmitWorkTask()
     {
         if (RoomNotFinished())
@@ -465,14 +595,41 @@
 
         try
         {
-            workTask.CreatedByUserID = await login.GetUserId();
+            HttpResponseMessage response;
 
-            HttpResponseMessage response = await Http.PostAsJsonAsync("api/worktask", workTask);
+            if (Id == null)
+            {
+                // Opretter en ny arbejdsopgave
+                workTask.CreatedByUserID = await login.GetUserId();
+
+                response = await Http.PostAsJsonAsync(
+                    "api/worktask", workTask);
+            }
+            else
+            {
+                // Kontrollerer, at arbejdsopgaven er indlæst
+                if (workTask.Id != Id)
+                {
+                    message = "Arbejdsopgaven kunne ikke indlæses.";
+                    return;
+                }
+
+                // Opdaterer den eksisterende arbejdsopgave
+                response = await Http.PutAsJsonAsync(
+                    $"api/worktask/{Id}", workTask);
+            }
 
             if (response.IsSuccessStatusCode)
             {
-                ResetForm();
-                message = "Arbejdsopgaven er oprettet!";
+                if (Id == null)
+                {
+                    ResetForm();
+                    message = "Arbejdsopgaven er oprettet!";
+                }
+                else
+                {
+                    message = "Arbejdsopgaven er opdateret!";
+                }
             }
             else
             {
@@ -484,13 +641,29 @@
             message = "Kunne ikke få svar fra serveren.";
         }
     }
-
-
+    
+    /* CancelForm():
+     * 1. Nulstiller formularen ved oprettelse.
+     * 2. Navigerer tilbage til arbejdsopgaver ved redigering.
+     */
+    private void CancelForm()
+    {
+        if (Id == null)
+        {
+            ResetForm();
+        }
+        else
+        {
+            navigation.NavigateTo("/worktask");
+        }
+    }
+    
     // Nulstiller formularen
     private void ResetForm()
     {
         workTask = new WorkTask();
         room = new Room();
+        editingRoom = null;
 
         selectedTaskId = 0;
         selectedPackageId = 0;

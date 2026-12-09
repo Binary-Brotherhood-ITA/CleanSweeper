@@ -64,6 +64,37 @@ namespace Backend.Repositories
                 return null;
             }
         }
+        
+        /* UpdateWorkTask():
+         * 1. Finder arbejdsopgaven ud fra dens ID.
+         * 2. Kontrollerer, om arbejdsopgaven må redigeres.
+         * 3. Opdaterer arbejdsopgavens oplysninger.
+         * 4. Returnerer true eller false.
+         */
+        public bool UpdateWorkTask(WorkTask workTask)
+        {
+            try
+            {
+                UpdateResult result = _worktasks.UpdateOne(
+                    w => w.Id == workTask.Id &&
+                         (w.Status == "Unassigned" ||
+                          w.Status == "Assigned"),
+                    Builders<WorkTask>.Update
+                        .Set(w => w.Address, workTask.Address)
+                        .Set(w => w.ContactName, workTask.ContactName)
+                        .Set(w => w.ContactPhone, workTask.ContactPhone)
+                        .Set(w => w.WorkTaskNote, workTask.WorkTaskNote)
+                        .Set(w => w.EstWorkTime, workTask.EstWorkTime)
+                        .Set(w => w.Rooms, workTask.Rooms));
+
+                return result.MatchedCount > 0;
+            }
+            catch (MongoException ex)
+            {
+                Console.WriteLine("MongoDB fejl: " + ex.Message);
+                return false;
+            }
+        }
 
         // Kontrollerer om brugeren har tilknyttede arbejdsopgaver
         public bool HasWorkTasks(int userID)

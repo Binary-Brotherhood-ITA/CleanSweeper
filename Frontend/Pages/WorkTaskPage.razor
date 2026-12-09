@@ -1,9 +1,10 @@
 ﻿@page "/worktask/create"
+@page "/worktask/edit/{Id:int}"
 @using Frontend.Components.Shared
 
 @inject LoginService login
 
-<PageTitle>Opret arbejdsopgave</PageTitle>
+<PageTitle>@(Id == null ? "Opret arbejdsopgave" : "Rediger arbejdsopgave")</PageTitle>
 
 @if (isAuthorized)
 {
@@ -13,16 +14,17 @@
             ← Tilbage til arbejdsopgaver
         </a>
 
-        <h1>Opret arbejdsopgave</h1>
+        <h1>@(Id == null ? "Opret arbejdsopgave" : "Rediger arbejdsopgave")</h1>
 
         <p class="subtitle">
-            Sammensæt en arbejdsopgave med adresse,
-            lokaler og rengøringsopgaver
+            @(Id == null
+                ? "Sammensæt en arbejdsopgave med adresse, lokaler og rengøringsopgaver"
+                : "Rediger arbejdsopgavens eksisterende oplysninger")
         </p>
 
         <!-- Formular til oprettelse af arbejdsopgaver -->
 
-        <WorkTaskForm />
+        <WorkTaskForm @key="Id" Id="@Id" />
 
     </div>
 }
@@ -32,6 +34,9 @@ else
 }
 
 @code {
+    [Parameter]
+    public int? Id { get; set; }
+
     private bool isAuthorized = false;
 
     // Kontrollerer om brugeren har adgang til siden

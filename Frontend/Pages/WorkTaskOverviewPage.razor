@@ -47,7 +47,9 @@
                             <span class="task-status @task.Status">
                                 @GetStatusText(task.Status)
                             </span>
-                        </td>                        <td>
+                        </td>
+
+                        <td>
                             <button class="text-button"
                                     @onclick="() => ShowDetails(task.Id)">
                                 Se detaljer
@@ -57,6 +59,14 @@
                             {
                                 <a href="@($"/worktask/assign/{task.Id}")">
                                     Tildel
+                                </a>
+                            }
+
+                            @if (task.Status == "Unassigned" ||
+                                 task.Status == "Assigned")
+                            {
+                                <a href="@($"/worktask/edit/{task.Id}")">
+                                    Rediger
                                 </a>
                             }
                         </td>
