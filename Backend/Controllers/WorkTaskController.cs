@@ -117,6 +117,39 @@ namespace Backend.Controllers
             }
         }
         
+        /* DeleteWorkTask():
+         * 1. Kontrollerer, om arbejdsopgaven eksisterer.
+         * 2. Kontrollerer, om arbejdsopgaven må slettes.
+         * 3. Sletter arbejdsopgaven gennem repositoryet.
+         * 4. Returnerer en HTTP-response.
+         */
+        [HttpDelete("{id}")]
+        public IActionResult DeleteWorkTask(int id)
+        {
+            WorkTask? workTask = wtr.GetWorkTaskByID(id);
+
+            if (workTask == null)
+            {
+                return NotFound("Arbejdsopgaven findes ikke.");
+            }
+
+            if (workTask.Status != "Unassigned")
+            {
+                return BadRequest("Kun kladder kan slettes.");
+            }
+
+            bool deleted = wtr.DeleteWorkTask(id);
+
+            if (deleted)
+            {
+                return Ok("Arbejdsopgaven er slettet.");
+            }
+            else
+            {
+                return StatusCode(500, "Arbejdsopgaven kunne ikke slettes.");
+            }
+        }
+        
         // Tildeler arbejdsopgaven til en eller flere assistenter
         [HttpPut("{id}/assign")]
         public IActionResult AssignWorkTask(int id, AssignWorkTaskRequest request)

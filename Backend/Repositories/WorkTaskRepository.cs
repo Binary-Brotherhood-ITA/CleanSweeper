@@ -96,6 +96,29 @@ namespace Backend.Repositories
             }
         }
         
+        /* DeleteWorkTask():
+         * 1. Finder arbejdsopgaven ud fra dens ID.
+         * 2. Kontrollerer, om arbejdsopgaven er en kladde.
+         * 3. Sletter arbejdsopgaven fra databasen.
+         * 4. Returnerer true eller false.
+         */
+        public bool DeleteWorkTask(int workTaskId)
+        {
+            try
+            {
+                DeleteResult result = _worktasks.DeleteOne(
+                    w => w.Id == workTaskId &&
+                         w.Status == "Unassigned");
+
+                return result.DeletedCount > 0;
+            }
+            catch (MongoException ex)
+            {
+                Console.WriteLine("MongoDB fejl: " + ex.Message);
+                return false;
+            }
+        }
+        
         // Kontrollerer om brugeren har tilknyttede arbejdsopgaver
         public bool HasWorkTasks(int userID)
         {

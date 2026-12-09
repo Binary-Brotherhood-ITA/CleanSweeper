@@ -202,13 +202,21 @@
 
 <p class="message">@message</p>
 
-<!-- Knapper til at annullere eller gemme arbejdsopgaven -->
+<!-- Knapper til at annullere, slette eller gemme arbejdsopgaven -->
 
 <div class="bottom-buttons">
 
     <button type="button" @onclick="CancelForm">
         Annuller
     </button>
+
+    @if (Id != null && workTask.Id == Id && workTask.Status == "Unassigned")
+    {
+        <button type="button" class="delete-button"
+                @onclick="OpenDeleteConfirmation">
+            Slet arbejdsopgave
+        </button>
+    }
 
     <button type="submit" form="work-task-form"
             disabled="@(Id != null && workTask.Id != Id)">
@@ -217,6 +225,36 @@
 
 </div>
 
+<!-- Bekræftelse inden sletning af arbejdsopgaven -->
+@if (showDeleteConfirmation)
+{
+<div class="modal-overlay">
+    <div class="delete-modal">
+
+        <h2>Slet arbejdsopgave?</h2>
+
+        <p>
+            Er du sikker på, at du vil slette denne arbejdsopgave?
+        </p>
+
+        <p>Handlingen kan ikke fortrydes.</p>
+
+        <div class="modal-buttons">
+
+            <button type="button" @onclick="CancelDelete">
+                Fortryd
+            </button>
+
+            <button type="button" class="delete-button"
+                    @onclick="DeleteWorkTask">
+                Slet arbejdsopgave
+            </button>
+
+        </div>
+
+    </div>
+</div>
+}
 
 @code {
     [Parameter]
@@ -230,6 +268,7 @@
     private WorkTask workTask = new WorkTask();
     private Room room = new Room();
     private Room? editingRoom = null;
+    private bool showDeleteConfirmation = false;
     
     private int selectedTaskId = 0;
     private int selectedPackageId = 0;
@@ -634,6 +673,53 @@
             else
             {
                 message = "Arbejdsopgaven kunne ikke gemmes.";
+            }
+        }
+        catch
+        {
+            message = "Kunne ikke få svar fra serveren.";
+        }
+    }
+    
+    // Åbner bekræftelse inden sletning
+    private void OpenDeleteConfirmation()
+    {
+        showDeleteConfirmation = true;
+    }
+    
+    // Lukker bekræftelsen uden at slette arbejdsopgaven
+    private void CancelDelete()
+    {
+        showDeleteConfirmation = false;
+    }
+    
+    /* DeleteWorkTask():
+     * 1. Kontrollerer, om arbejdsopgaven må slettes.
+     * 2. Sender en DELETE-request til backend.
+     * 3. Navigerer tilbage til arbejdsopgaveoversigten.
+     * 4. Håndterer eventuelle fejl.
+     */
+    private async Task DeleteWorkTask()
+    {
+        if (Id == null || workTask.Id != Id ||
+            workTask.Status != "Unassigned")
+        {
+            message = "Arbejdsopgaven kan ikke slettes.";
+            return;
+        }
+
+        try
+        {
+            HttpResponseMessage response =
+                await Http.DeleteAsync($"api/worktask/{Id}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                navigation.NavigateTo("/worktask");
+            }
+            else
+            {
+                message = "Arbejdsopgaven kunne ikke slettes.";
             }
         }
         catch

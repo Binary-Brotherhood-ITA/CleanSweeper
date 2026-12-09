@@ -160,3 +160,48 @@ h1 {
 .back-link:hover {
     text-decoration: underline;
 }
+
+/* Slet arbejdsopgave */
+
+.work-task-page ::deep .delete-button {
+    background: #f5dede;
+    color: #b42318;
+}
+
+.work-task-page ::deep .delete-button:hover {
+    background: #efbebe;
+}
+
+/* Bekræftelsesdialog */
+
+.work-task-page ::deep .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.work-task-page ::deep .delete-modal {
+    background: #ffffff;
+    padding: 25px;
+    border-radius: 12px;
+    width: 420px;
+    max-width: 90%;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+.work-task-page ::deep .delete-modal h2 {
+    font-size: 22px;
+    color: #193d46;
+    margin-top: 0;
+}
+
+.work-task-page ::deep .modal-buttons {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    margin-top: 25px;
+}
