@@ -1,6 +1,7 @@
 ﻿@page "/workcalendar"
 @using Core
 @using System.Net.Http.Json
+@inject NavigationManager nav
 @inject HttpClient Http
 @inject LoginService login
 @using System.Globalization
@@ -153,21 +154,19 @@
                             <th>Estimeret arbejdstid</th>
                             <th>Status</th>
                             
-                            @if (userRole == "Assistant")
-                            { 
-                                <th>Handling</th>
-                            }
                         </tr>
                         </thead>
 
                         <tbody>
                         @foreach (WorkTask workTask in displayedWorkTasks)
                         {
-                            <tr>
+                            <tr class="work-task-row"
+                                @onclick="() => OpenWorkTask(workTask.Id)">
+
                                 <td>
                                     @workTask.PlannedStartTime?.ToLocalTime().ToString("ddd dd/MM")
                                 </td>
-                                
+
                                 <td>@workTask.Address</td>
 
                                 <td>
@@ -183,15 +182,7 @@
                                         @GetStatusText(workTask.Status)
                                     </span>
                                 </td>
-                                @if (userRole == "Assistant")
-                                {
-                                    <td>
-                                        <a class="action-button"
-                                           href="@($"/worktask/details/{workTask.Id}")">
-                                            Se detaljer
-                                        </a>
-                                    </td>
-                                }
+
                             </tr>
                         }
                         </tbody>
@@ -502,6 +493,14 @@
         return dailyWorkTasks
             .OrderBy(workTask => workTask.PlannedStartTime)
             .ToList();
+    }
+    // Åbner arbejdsopgavens detaljeside, når assistenten trykker på rækken
+    private void OpenWorkTask(int id)
+    {
+        if (userRole == "Assistant")
+        {
+            nav.NavigateTo($"/worktask/details/{id}");
+        }
     }
 
 }

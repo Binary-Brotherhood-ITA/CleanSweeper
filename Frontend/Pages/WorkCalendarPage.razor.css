@@ -249,15 +249,13 @@
     color: white;
     border-color: #187968;
 }
-/* Se detaljer-knappen */
-.calendar-table .action-button {
-    display: inline-block;
-    white-space: nowrap;
-    padding: 8px 14px;
-    text-align: center;
-}
 
 /* Centrerer indholdet i tabellens celler lodret */
 .calendar-table td {
     vertical-align: middle;
+}
+/* Fremhæver arbejdsopgaven, når musen holdes over rækken */
+.calendar-table .work-task-row:hover {
+    background-color: #dcefe7;
+    cursor: pointer;
 }
