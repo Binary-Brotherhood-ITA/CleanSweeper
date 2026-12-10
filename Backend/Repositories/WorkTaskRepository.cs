@@ -108,7 +108,7 @@ namespace Backend.Repositories
             {
                 DeleteResult result = _worktasks.DeleteOne(
                     w => w.Id == workTaskId &&
-                         w.Status == "Unassigned");
+                         (w.Status == "Unassigned" || w.Status == "Assigned"));
 
                 return result.DeletedCount > 0;
             }

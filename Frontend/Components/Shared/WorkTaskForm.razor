@@ -204,7 +204,8 @@
     </button>
 
     <div class="work-task-actions">
-        @if (Id != null && workTask.Id == Id && workTask.Status == "Unassigned")
+        @if (Id != null && workTask.Id == Id &&
+             (workTask.Status == "Unassigned" || workTask.Status == "Assigned"))
         {
             <button type="button" class="delete-button"
                     @onclick="OpenDeleteConfirmation">
@@ -688,7 +689,7 @@
     private async Task DeleteWorkTask()
     {
         if (Id == null || workTask.Id != Id ||
-            workTask.Status != "Unassigned")
+            (workTask.Status != "Unassigned" && workTask.Status != "Assigned"))
         {
             message = "Arbejdsopgaven kan ikke slettes.";
             return;

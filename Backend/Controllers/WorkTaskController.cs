@@ -133,9 +133,9 @@ namespace Backend.Controllers
                 return NotFound("Arbejdsopgaven findes ikke.");
             }
 
-            if (workTask.Status != "Unassigned")
+            if (workTask.Status != "Unassigned" && workTask.Status != "Assigned")
             {
-                return BadRequest("Kun kladder kan slettes.");
+                return BadRequest("Kun kladder og planlagte arbejdsopgaver kan slettes.");
             }
 
             bool deleted = wtr.DeleteWorkTask(id);
