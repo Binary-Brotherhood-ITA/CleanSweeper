@@ -1,63 +1,46 @@
-
 @using System.ComponentModel.DataAnnotations
 @inject HttpClient Http
 @inject NavigationManager nav
 
 <!-- Oplysninger om arbejdsopgaven -->
-
 <div class="work-task-card">
-
     <h2>@($"AO-{CurrentWorkTask.Id:D3}") - @CurrentWorkTask.Address</h2>
-
     <p>Estimeret arbejdstid: @CurrentWorkTask.EstWorkTime min.</p>
 
     <label>Lokaler:</label>
-
     @foreach (Room room in CurrentWorkTask.Rooms)
     {
         <div>@room.Name - @room.Type</div>
     }
 
-    <!-- Formular til tildeling af arbejdsopgaven -->
-
+    <!-- Formular til tildeling af en arbejdsopgave, der endnu ikke er tildelt -->
     @if (CurrentWorkTask.Status == "Unassigned")
     {
         <EditForm Model="@assignment" OnValidSubmit="@AssignWorkTask" FormName="AssignWorkTask">
-
             <DataAnnotationsValidator />
 
             <div class="assign-form">
-
                 <div class="form-column">
-
                     <label>Startdato</label>
 
                     <!-- Dropdown til valg af startdato -->
                     <InputSelect @bind-Value="assignment.StartDate">
-
                         <option value="">Vælg dato</option>
 
                         @for (int i = 0; i < 365; i++)
                         {
                             // Opretter en dato for hver dag fra dags dato
                             DateTime date = DateTime.Today.AddDays(i);
-
-                            <option value="@date.ToString()">
-                                @date.ToString("dd-MM-yyyy")
-                            </option>
+                            <option value="@date.ToString()">@date.ToString("dd-MM-yyyy")</option>
                         }
-
                     </InputSelect>
-
                 </div>
 
                 <div class="form-column">
-
                     <label>Starttidspunkt</label>
 
                     <!-- Dropdown til valg af starttidspunkt -->
                     <InputSelect @bind-Value="assignment.StartTime">
-
                         <option value="">Vælg tidspunkt</option>
 
                         @for (int hour = 0; hour < 24; hour++)
@@ -67,87 +50,61 @@
                             {
                                 // Sammensætter timer og minutter
                                 TimeOnly time = new TimeOnly(hour, minute);
-
-                                <option value="@time.ToString()">
-                                    @time.ToString("HH':'mm")
-                                </option>
+                                <option value="@time.ToString()">@time.ToString("HH':'mm")</option>
                             }
                         }
-
                     </InputSelect>
-
                 </div>
 
+                <!-- Vælg en eller flere assistenter -->
                 <div class="form-column">
-
                     <label>Vælg assistenter</label>
 
+                    <!-- Viser en checkbox med assistentens navn.
+                    Contains kontrollerer, om assistentens ID allerede findes i listen over valgte assistenter.
+                    Når checkboxen ændres, kaldes ToggleAssistant, som tilføjer eller fjerner assistentens ID. -->
                     @foreach (User assistant in Assistants)
                     {
                         <label class="assistant-option">
-
-                            <input type="checkbox"
-                                   checked="@assignment.AssistantIds.Contains(assistant.Id)"
-                                   @onchange="() => ToggleAssistant(assistant.Id)" />
-
+                            <input type="checkbox" checked="@assignment.AssistantIds.Contains(assistant.Id)" @onchange="() => ToggleAssistant(assistant.Id)" />
                             @assistant.FirstName @assistant.LastName
-
                         </label>
                     }
 
                     <p>@assignment.AssistantIds.Count assistent(er) valgt</p>
-
                 </div>
-
             </div>
 
             <!-- Beregner og viser arbejdsopgavens estimerede sluttidspunkt -->
-
-            @if (assignment.StartDate != null &&
-                 assignment.StartTime != null &&
-                 CurrentWorkTask.EstWorkTime != null)
+            @if (assignment.StartDate != null && assignment.StartTime != null && CurrentWorkTask.EstWorkTime != null)
             {
                 // Sammensætter den valgte startdato og starttid
-                DateTime startTime = assignment.StartDate.Value.Date
-                    .Add(assignment.StartTime.Value.ToTimeSpan());
-
+                DateTime startTime = assignment.StartDate.Value.Date.Add(assignment.StartTime.Value.ToTimeSpan());
                 // Lægger den estimerede arbejdstid til starttidspunktet
-                DateTime endTime = startTime
-                    .AddMinutes(CurrentWorkTask.EstWorkTime.Value);
+                DateTime endTime = startTime.AddMinutes(CurrentWorkTask.EstWorkTime.Value);
 
                 <!-- Viser den beregnede slutdato og sluttid -->
                 <label>Estimeret sluttidspunkt</label>
-
                 <p>@endTime.ToString("dd-MM-yyyy HH':'mm")</p>
             }
 
             <!-- Validering og statusbesked -->
-
             <ValidationSummary />
-
             <p class="message">@message</p>
 
             <div class="form-buttons">
-
                 <a href="/worktask">Annuller</a>
-
-                <button type="submit">
-                    Tildel arbejdsopgave
-                </button>
-
+                <button type="submit">Tildel arbejdsopgave</button>
             </div>
-
         </EditForm>
     }
     else
     {
         <p>Arbejdsopgaven kan ikke tildeles.</p>
     }
-
 </div>
 
-<!-- Oversigt over assistenternes arbejdsopgaver -->
-
+<!-- Oversigt over assistenternes arbejdsopgaver og ugetimer -->
 <h2>Assistenternes arbejdsopgaver på valgt dato</h2>
 
 @if (assignment.StartDate != null)
@@ -155,7 +112,6 @@
     <p>@assignment.StartDate.Value.ToString("dd/MM/yyyy")</p>
 
     <table>
-
         <thead>
             <tr>
                 <th>Assistent</th>
@@ -166,36 +122,22 @@
                 <th>Ugetimer</th>
             </tr>
         </thead>
-
         <tbody>
-
             @foreach (User assistant in Assistants)
             {
                 List<WorkTask> dailyTasks = GetDailyWorkTasks(assistant.Id);
-
                 int weeklyTime = GetWeeklyWorkTime(assistant.Id);
 
+                <!-- Viser assistenten som ledig, hvis der ikke er opgaver på dagen -->
                 @if (dailyTasks.Count == 0)
                 {
                     <tr>
                         <td>@assistant.FirstName @assistant.LastName</td>
-
                         <td>Ingen arbejdsopgaver</td>
-
                         <td>-</td>
-
                         <td>-</td>
-
-                        <td>
-                            <span class="task-status Available">
-                                Ledig
-                            </span>
-                        </td>
-
-                        <td>
-                            @(weeklyTime / 60) t.
-                            @(weeklyTime % 60) min.
-                        </td>
+                        <td><span class="task-status Available">Ledig</span></td>
+                        <td>@(weeklyTime / 60) t. @(weeklyTime % 60) min.</td>
                     </tr>
                 }
                 else
@@ -203,35 +145,17 @@
                     @foreach (WorkTask task in dailyTasks)
                     {
                         <tr>
-
                             <td>@assistant.FirstName @assistant.LastName</td>
-
                             <td>@task.Address</td>
-
-                            <td>
-                                @task.PlannedStartTime?.ToLocalTime().ToString("HH:mm")
-                            </td>
-
+                            <td>@task.PlannedStartTime?.ToLocalTime().ToString("HH:mm")</td>
                             <td>@GetEndTime(task)</td>
-
-                            <td>
-                                <span class="task-status @task.Status">
-                                    @GetStatusText(task.Status)
-                                </span>
-                            </td>
-
-                            <td>
-                                @(weeklyTime / 60) t.
-                                @(weeklyTime % 60) min.
-                            </td>
-
+                            <td><span class="task-status @task.Status">@GetStatusText(task.Status)</span></td>
+                            <td>@(weeklyTime / 60) t. @(weeklyTime % 60) min.</td>
                         </tr>
                     }
                 }
             }
-
         </tbody>
-
     </table>
 }
 else
@@ -240,13 +164,11 @@ else
 }
 
 <!-- Navigation til kalenderen -->
-
 <div class="bottom-buttons">
     <a href="/workcalendar">Se kalender</a>
 </div>
 
 @code {
-
     // Modtager arbejdsopgaven fra siden
     [Parameter]
     public WorkTask CurrentWorkTask { get; set; } = new();
@@ -260,27 +182,23 @@ else
     public List<WorkTask> WorkTasks { get; set; } = new();
 
     private AssignmentForm assignment = new();
-
     private string message = "";
 
-
-    // Tildeler arbejdsopgaven til den valgte assistent
+    // Tildeler arbejdsopgaven til den eller de valgte assistenter
     private async Task AssignWorkTask()
     {
         message = "";
 
-        DateTime plannedStartTime = assignment.StartDate!.Value.Date
-            .Add(assignment.StartTime!.Value.ToTimeSpan());
+        DateTime plannedStartTime = assignment.StartDate!.Value.Date.Add(assignment.StartTime!.Value.ToTimeSpan());
 
         try
         {
-            HttpResponseMessage response =
-                await Http.PutAsJsonAsync(
-                    $"api/worktask/{CurrentWorkTask.Id}/assign",
-                    new
-                    {
-                        AssistantIds = assignment.AssistantIds,PlannedStartTime = plannedStartTime.ToUniversalTime()
-                    });
+            // Sender assistenternes ID'er og starttidspunktet i UTC til API'et
+            HttpResponseMessage response = await Http.PutAsJsonAsync($"api/worktask/{CurrentWorkTask.Id}/assign", new
+            {
+                AssistantIds = assignment.AssistantIds,
+                PlannedStartTime = plannedStartTime.ToUniversalTime()
+            });
 
             if (response.IsSuccessStatusCode)
             {
@@ -297,7 +215,6 @@ else
         }
     }
 
-
     // Finder assistentens arbejdsopgaver på valgt dato
     private List<WorkTask> GetDailyWorkTasks(int assistantId)
     {
@@ -310,10 +227,10 @@ else
 
         foreach (WorkTask task in WorkTasks)
         {
+            // Contains finder opgaver, hvor assistentens ID findes i listen
             if (task.AssignedToUserIDs.Contains(assistantId))
             {
-                if (task.PlannedStartTime?.ToLocalTime().Date
-                    == assignment.StartDate.Value.Date)
+                if (task.PlannedStartTime?.ToLocalTime().Date == assignment.StartDate.Value.Date)
                 {
                     dailyTasks.Add(task);
                 }
@@ -323,7 +240,6 @@ else
         return dailyTasks;
     }
 
-
     // Beregner assistentens estimerede arbejdstid i ugen
     private int GetWeeklyWorkTime(int assistantId)
     {
@@ -332,17 +248,17 @@ else
             return 0;
         }
 
+        // Går tilbage til mandag i den valgte uge
         DateTime monday = assignment.StartDate.Value.Date;
-
         while (monday.DayOfWeek != DayOfWeek.Monday)
         {
             monday = monday.AddDays(-1);
         }
 
         DateTime nextMonday = monday.AddDays(7);
-
         int totalMinutes = 0;
 
+        // Medregner kun assistentens ikke-annullerede opgaver i ugen
         foreach (WorkTask task in WorkTasks)
         {
             if (task.AssignedToUserIDs.Contains(assistantId))
@@ -351,13 +267,13 @@ else
                 {
                     if (task.PlannedStartTime != null)
                     {
-                        DateTime date =
-                            task.PlannedStartTime.Value.ToLocalTime();
+                        DateTime date = task.PlannedStartTime.Value.ToLocalTime();
 
                         if (date >= monday)
                         {
                             if (date < nextMonday)
                             {
+                                // Bruger 0 minutter, hvis arbejdstiden ikke er angivet
                                 totalMinutes += task.EstWorkTime ?? 0;
                             }
                         }
@@ -368,7 +284,6 @@ else
 
         return totalMinutes;
     }
-
 
     // Beregner arbejdsopgavens estimerede sluttidspunkt
     private string GetEndTime(WorkTask task)
@@ -383,12 +298,9 @@ else
             return "-";
         }
 
-        DateTime endTime = task.PlannedStartTime.Value
-            .AddMinutes(task.EstWorkTime.Value);
-
+        DateTime endTime = task.PlannedStartTime.Value.AddMinutes(task.EstWorkTime.Value);
         return endTime.ToLocalTime().ToString("HH:mm");
     }
-
 
     // Oversætter arbejdsopgavens status til dansk
     private string GetStatusText(string status)
@@ -415,7 +327,7 @@ else
 
         return "Ikke tildelt";
     }
-    
+
     // Tilføjer eller fjerner en valgt assistent
     private void ToggleAssistant(int assistantId)
     {
@@ -428,9 +340,6 @@ else
             assignment.AssistantIds.Add(assistantId);
         }
     }
-    
-    
-
 
     // Formularens oplysninger og validering
     private class AssignmentForm
