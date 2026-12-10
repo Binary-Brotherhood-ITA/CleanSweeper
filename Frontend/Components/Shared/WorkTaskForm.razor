@@ -37,7 +37,6 @@
 
 </EditForm>
 
-
 <!-- Formular til lokaler og rengøringsopgaver -->
 
 <h2>4. Tilknyt lokaler og rengøringsopgaver</h2>
@@ -172,88 +171,75 @@
 
 <h2>Tilføjede lokaler</h2>
 
-@foreach (Room item in workTask.Rooms){
+@foreach (Room item in workTask.Rooms)
+{
     <div class="room-card">
-
-        <div class="item-row">
-
+        <div class="room-header">
             <strong>@item.Name - @item.Type</strong>
 
-            <button type="button" @onclick="() => EditRoom(item)">
-                Rediger
-            </button>
+            <div class="work-task-actions">
+                <button type="button" @onclick="() => EditRoom(item)">
+                    Rediger
+                </button>
 
-            <button type="button" @onclick="() => RemoveRoom(item)"
-                    disabled="@(editingRoom == item)">
-                Fjern
-            </button>
-
+                <button type="button" @onclick="() => RemoveRoom(item)"
+                        disabled="@(editingRoom == item)">
+                    Fjern
+                </button>
+            </div>
         </div>
 
         @foreach (CleaningTask task in item.CleaningTasks)
         {
             <div>@task.Name</div>
         }
-
     </div>
 }
 
-<!-- Statusbesked -->
-
 <p class="message">@message</p>
 
-<!-- Knapper til at annullere, slette eller gemme arbejdsopgaven -->
-
 <div class="bottom-buttons">
-
     <button type="button" @onclick="CancelForm">
         Annuller
     </button>
 
-    @if (Id != null && workTask.Id == Id && workTask.Status == "Unassigned")
-    {
-        <button type="button" class="delete-button"
-                @onclick="OpenDeleteConfirmation">
-            Slet arbejdsopgave
-        </button>
-    }
-
-    <button type="submit" form="work-task-form"
-            disabled="@(Id != null && workTask.Id != Id)">
-        @(Id == null ? "Gem arbejdsopgave" : "Gem ændringer")
-    </button>
-
-</div>
-
-<!-- Bekræftelse inden sletning af arbejdsopgaven -->
-@if (showDeleteConfirmation)
-{
-<div class="modal-overlay">
-    <div class="delete-modal">
-
-        <h2>Slet arbejdsopgave?</h2>
-
-        <p>
-            Er du sikker på, at du vil slette denne arbejdsopgave?
-        </p>
-
-        <p>Handlingen kan ikke fortrydes.</p>
-
-        <div class="modal-buttons">
-
-            <button type="button" @onclick="CancelDelete">
-                Fortryd
-            </button>
-
+    <div class="work-task-actions">
+        @if (Id != null && workTask.Id == Id && workTask.Status == "Unassigned")
+        {
             <button type="button" class="delete-button"
-                    @onclick="DeleteWorkTask">
+                    @onclick="OpenDeleteConfirmation">
                 Slet arbejdsopgave
             </button>
+        }
 
-        </div>
-
+        <button type="submit" form="work-task-form"
+                disabled="@(Id != null && workTask.Id != Id)">
+            @(Id == null ? "Gem arbejdsopgave" : "Gem ændringer")
+        </button>
     </div>
 </div>
+
+@if (showDeleteConfirmation)
+{
+    <div class="modal-overlay">
+        <div class="delete-modal">
+            <h2>Slet arbejdsopgave?</h2>
+
+            <p>Er du sikker på, at du vil slette denne arbejdsopgave?</p>
+            <p>Handlingen kan ikke fortrydes.</p>
+
+            <div class="modal-buttons">
+                <button type="button" @onclick="CancelDelete">
+                    Fortryd
+                </button>
+
+                <button type="button" class="delete-button"
+                        @onclick="DeleteWorkTask">
+                    Slet arbejdsopgave
+                </button>
+            </div>
+        </div>
+    </div>
 }
 
 @code {
