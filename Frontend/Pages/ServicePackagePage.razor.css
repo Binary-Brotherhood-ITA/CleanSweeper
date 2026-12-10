@@ -303,3 +303,12 @@ button {
         padding: 10px;
     }
 }
+
+.table-actions > button {
+    background: #f5dede;
+    color: #b42318;
+}
+
+.table-actions > button:hover:not(:disabled) {
+    background: #efbebe;
+}

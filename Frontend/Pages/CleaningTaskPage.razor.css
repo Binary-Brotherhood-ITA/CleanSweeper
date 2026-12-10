@@ -144,11 +144,10 @@ h2 {
     background-color: #f3f8f6;
 }
 
-
 /* Slet-knap */
 .delete-button {
-    color: #17675f;
-    background: #e6efec;
+    color: #b42318;
+    background: #f5dede;
     border: none;
     border-radius: 8px;
     padding: 10px;
@@ -158,7 +157,7 @@ h2 {
 }
 
 .delete-button:hover:not(:disabled) {
-    background: #c9e8df;
+    background: #efbebe;
 }
 
 .delete-button:disabled {
