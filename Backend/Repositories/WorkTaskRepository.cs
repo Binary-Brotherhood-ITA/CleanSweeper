@@ -1,5 +1,4 @@
-﻿
-using System;
+﻿using System;
 using System.Collections.Generic;
 using MongoDB.Driver;
 using Core;
@@ -25,17 +24,13 @@ namespace Backend.Repositories
         // Henter alle afsluttede arbejdsopgaver
         public List<WorkTask> GetCompletedWorkTasks()
         {
-            return _worktasks
-                .Find(w => w.Status == "Completed")
-                .ToList();
+            return _worktasks.Find(w => w.Status == "Completed").ToList();
         }
 
         // Henter en arbejdsopgave ud fra dens ID
         public WorkTask? GetWorkTaskByID(int id)
         {
-            return _worktasks
-                .Find(w => w.Id == id)
-                .FirstOrDefault();
+            return _worktasks.Find(w => w.Id == id).FirstOrDefault();
         }
 
         // Opretter arbejdsopgaven med lokaler og rengøringsopgaver
@@ -76,9 +71,7 @@ namespace Backend.Repositories
             try
             {
                 UpdateResult result = _worktasks.UpdateOne(
-                    w => w.Id == workTask.Id &&
-                         (w.Status == "Unassigned" ||
-                          w.Status == "Assigned"),
+                    w => w.Id == workTask.Id && (w.Status == "Unassigned" || w.Status == "Assigned"),
                     Builders<WorkTask>.Update
                         .Set(w => w.Address, workTask.Address)
                         .Set(w => w.ContactName, workTask.ContactName)
@@ -86,7 +79,6 @@ namespace Backend.Repositories
                         .Set(w => w.WorkTaskNote, workTask.WorkTaskNote)
                         .Set(w => w.EstWorkTime, workTask.EstWorkTime)
                         .Set(w => w.Rooms, workTask.Rooms));
-
                 return result.MatchedCount > 0;
             }
             catch (MongoException ex)
@@ -131,7 +123,7 @@ namespace Backend.Repositories
             }
 
             // Undersøger om brugeren er tildelt en arbejdsopgave
-            WorkTask? assignedTask = _worktasks.Find(w => w.AssignedToUserIDs.Contains(userID)).FirstOrDefault();
+            WorkTask? assignedTask = _worktasks.Find(w => w.AssignedToUserID == userID).FirstOrDefault();
 
             if (assignedTask != null)
             {
@@ -140,27 +132,85 @@ namespace Backend.Repositories
 
             return false;
         }
+
         // Tildeler en arbejdsopgave til en eller flere assistenter
-        public bool AssignWorkTask(int workTaskId,
-            List<int> assistantIds, DateTime plannedStartTime)
+        public bool AssignWorkTask(int workTaskId, List<int> assistantIds, DateTime plannedStartTime)
         {
+
+            if (assistantIds.Count == 0)
+            {
+                return false;
+            }
+
             try
             {
-                UpdateResult result = _worktasks.UpdateOne(
-                    w => w.Id == workTaskId && w.Status == "Unassigned",
-                    Builders<WorkTask>.Update
-                        .Set(w => w.AssignedToUserIDs, assistantIds)
-                        .Set(w => w.PlannedStartTime, plannedStartTime)
-                        .Set(w => w.Status, "Assigned"));
+                // Henter den oprindelige WorkTask fra DB via Id
+                WorkTask? workTaskToAssign = GetWorkTaskByID(workTaskId);
 
-                if (result.ModifiedCount > 0)
-                {
-                    return true;
-                }
-                else
+                // Kontrollerer at WorkTask eksisterer og har status Unassigned
+                if (workTaskToAssign == null || workTaskToAssign.Status != "Unassigned")
                 {
                     return false;
                 }
+
+                UpdateResult result;
+
+                // Tæller til at holde styr på index i List assistantIds.
+                // Vi bruger det første Id til at assigne bruger på workTask. For hvert ekstra Id oprettes ny workTask.
+                int index = 0;
+                foreach (int assistantId in assistantIds)
+                {
+                    // Første assistent får den eksisterende WorkTask
+                    if (index == 0)
+                    {
+                        UpdateResult result = _worktasks.UpdateOne(w => w.Id == workTaskId && w.Status == "Unassigned",
+                            Builders<WorkTask>.Update
+                                .Set(w => w.AssignedToUserID, assistantId)
+                                .Set(w => w.PlannedStartTime, plannedStartTime)
+                                .Set(w => w.Status, "Assigned"));
+
+                        // Kontrollerer om WorkTask blev fundet og opdateret
+                        // MatchedCount er et godt valg her, fordi vi gerne vil vide, om MongoDB fandt en WorkTask, der matchede vores betingelse.
+                        if (result.MatchedCount == 0)
+                        {
+                            return false;
+                        }
+                    }
+
+                    // For hver ekstra assistent oprettes en ny WorkTask
+                    // Hvis vi er på index 1 eller over, oprettes ny workTask. Dernæst opdateres ny worktask med AssistentId, Starttid, Status.
+                    else
+                    {
+                        // Opret en ny WorkTask med oplysningerne fra den oprindelige WorkTask workTaskToAssign
+                        WorkTask? newWorkTask = new WorkTask
+                        {
+                            CreatedByUserID = workTaskToAssign.CreatedByUserID,
+                            Address = workTaskToAssign.Address,
+                            ContactName = workTaskToAssign.ContactName,
+                            ContactPhone = workTaskToAssign.ContactPhone,
+                            WorkTaskNote = workTaskToAssign.WorkTaskNote,
+                            EstWorkTime = workTaskToAssign.EstWorkTime,
+
+                            AssignedToUserID = assistantId,
+                            PlannedStartTime = plannedStartTime,
+
+                            StartedAt = null,
+                            CompletedAt = null,
+                            Status = "Assigned",
+
+                            Rooms = workTaskToAssign.Rooms
+                        };
+                        // Gemmer den nye WorkTask i DB
+                        WorkTask? createdWorkTask = CreateWorkTask(newWorkTask);
+                        if (createdWorkTask == null)
+                        {
+                            return false;
+                        }
+                    }
+                    // Tæller op til næste index i List assistantIds
+                    index++;
+                }
+                return true;
             }
             catch (MongoException ex)
             {
@@ -168,12 +218,13 @@ namespace Backend.Repositories
                 return false;
             }
         }
+
         // Starter assistentens arbejdsopgave
         public bool StartWorkTask(int workTaskId, int assistantId)
         {
             try
             {
-                UpdateResult result = _worktasks.UpdateOne(w => w.Id == workTaskId && w.AssignedToUserIDs.Contains(assistantId) && w.Status == "Assigned",
+                UpdateResult result = _worktasks.UpdateOne(w => w.Id == workTaskId && w.AssignedToUserID == assistantId && w.Status == "Assigned",
                     Builders<WorkTask>.Update.Set(w => w.StartedAt, DateTime.UtcNow).Set(w => w.Status, "InProgress"));
 
                 if (result.ModifiedCount > 0)
@@ -191,6 +242,7 @@ namespace Backend.Repositories
                 return false;
             }
         }
+
         // Afslutter assistentens arbejdsopgave
         public bool CompleteWorkTask(int workTaskId, int assistantId)
         {
@@ -198,9 +250,9 @@ namespace Backend.Repositories
             {
                 UpdateResult result = _worktasks.UpdateOne(
                     w => w.Id == workTaskId
-                         && w.AssignedToUserIDs.Contains(assistantId)
-                         && w.Status == "InProgress"
-                         && w.StartedAt != null,
+                        && w.AssignedToUserID == assistantId
+                        && w.Status == "InProgress"
+                        && w.StartedAt != null
                     Builders<WorkTask>.Update
                         .Set(w => w.CompletedAt, DateTime.UtcNow)
                         .Set(w => w.Status, "Completed"));

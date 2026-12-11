@@ -31,7 +31,6 @@ namespace Frontend.Services
     {
         private readonly HttpClient Http; // opretter et felt, som klassen kan bruge
         private readonly ISessionStorageService sessionStorage; // opretter felt, som klassen kan bruge
-        public event Action? OnUserStateChanged; // Opretter et event OnUserStateChanged. Action? er en type, der repræsenterer en metode uden parameter og returværdi.
 
         // Constructor
         public LoginService(HttpClient http, ISessionStorageService storage)
@@ -69,9 +68,6 @@ namespace Frontend.Services
          * Hvis et login er gyldigt skal LoginService.SetUserSession(username) kaldes. 
          * 
          * Gemmer UserID, Username, FirstName, Role og isLoggedIn i sessionStorage.
-         * 
-         * OnUserStateChanged?.Invoke(): Fortæller resten af appen, når brugerstatus ændres.
-         * "Hvis nogen lytter på dette event, så kald alle metoder, der har tilmeldt sig"
          */
         public async Task SetUserSession(LoginResponse user)
         {
@@ -85,8 +81,6 @@ namespace Frontend.Services
         /* Logout():
          * Når bruger logger ud skal LoginService.Logout kaldes
          * Sletter data med userId, username, firstName og om bruger er logget ind fra sessionStorage.
-         * OnUserStateChanged?.Invoke(): Fortæller resten af appen, når brugerstatus ændres. 
-         * "Hvis nogen lytter på dette event, så kald alle metoder, der har tilmeldt sig"
          */
         public async Task Logout()
         {
