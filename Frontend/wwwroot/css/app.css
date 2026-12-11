@@ -269,12 +269,6 @@ button {
     color: #306536;
 }
 
-/* Annulleret og deaktiveret */
-.task-status.Cancelled,
-.task-status.Inactive {
-    background: #f8dede;
-    color: #a13e3e;
-}
 
 /* Ikke tildelt og ledig */
 .task-status.Unassigned,

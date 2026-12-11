@@ -403,14 +403,12 @@
 
     /* GetWeeklyWorkTime():
      * 1. Modtager arbejdsopgaverne for den viste uge.
-     * 2. Frasorterer annullerede arbejdsopgaver.
+     * 2. Bruger 0 minutter for opgaver uden et tidsestimat.
      * 3. Returnerer den samlede estimerede arbejdstid i minutter.
      */
     private int GetWeeklyWorkTime(List<WorkTask> weeklyWorkTasks)
     {
-        return weeklyWorkTasks
-            .Where(workTask => workTask.Status != "Cancelled")
-            .Sum(workTask => workTask.EstWorkTime ?? 0);
+        return weeklyWorkTasks.Sum(workTask => workTask.EstWorkTime ?? 0);
     }
 
     /* GetAssistants():
@@ -448,10 +446,7 @@
 
             case "Completed":
                 return "Afsluttet";
-
-            case "Cancelled":
-                return "Annulleret";
-
+                
             default:
                 return status;
         }

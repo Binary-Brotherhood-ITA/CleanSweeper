@@ -107,7 +107,6 @@ namespace Backend.Controllers
          * Findet et dokument der matcher på id i DB
          * Sikrer 
          */
-
         [HttpPut("{id}")]
         public IActionResult UpdateById(int id, ServicePackage servicePackage)
         {

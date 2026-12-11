@@ -258,26 +258,17 @@ else
         DateTime nextMonday = monday.AddDays(7);
         int totalMinutes = 0;
 
-        // Medregner kun assistentens ikke-annullerede opgaver i ugen
+        // Lægger assistentens estimerede arbejdsminutter sammen for den valgte uge.
         foreach (WorkTask task in WorkTasks)
         {
-            if (task.AssignedToUserIDs.Contains(assistantId))
+            if (task.AssignedToUserIDs.Contains(assistantId) &&
+                task.PlannedStartTime != null)
             {
-                if (task.Status != "Cancelled")
-                {
-                    if (task.PlannedStartTime != null)
-                    {
-                        DateTime date = task.PlannedStartTime.Value.ToLocalTime();
+                DateTime date = task.PlannedStartTime.Value.ToLocalTime();
 
-                        if (date >= monday)
-                        {
-                            if (date < nextMonday)
-                            {
-                                // Bruger 0 minutter, hvis arbejdstiden ikke er angivet
-                                totalMinutes += task.EstWorkTime ?? 0;
-                            }
-                        }
-                    }
+                if (date >= monday && date < nextMonday)
+                {
+                    totalMinutes += task.EstWorkTime ?? 0;
                 }
             }
         }
@@ -319,12 +310,7 @@ else
         {
             return "Afsluttet";
         }
-
-        if (status == "Cancelled")
-        {
-            return "Annulleret";
-        }
-
+        
         return "Ikke tildelt";
     }
 
