@@ -497,15 +497,24 @@
         }
         else
         {
-            int index = workTask.Rooms.IndexOf(editingRoom);
+            bool roomFound = false;
 
-            if (index == -1)
+            // Gennemgår lokalerne for at finde det lokale, der redigeres
+            for (int i = 0; i < workTask.Rooms.Count; i++)
+            {
+                if (workTask.Rooms[i] == editingRoom)
+                {
+                    workTask.Rooms[i] = room;
+                    roomFound = true;
+                    break;
+                }
+            }
+
+            if (roomFound == false)
             {
                 message = "Lokalet findes ikke længere.";
                 return;
             }
-
-            workTask.Rooms[index] = room;
 
             message = "Lokalet er opdateret.";
         }
