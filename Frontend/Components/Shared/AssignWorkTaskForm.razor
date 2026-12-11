@@ -227,8 +227,7 @@ else
 
         foreach (WorkTask task in WorkTasks)
         {
-            // Contains finder opgaver, hvor assistentens ID findes i listen
-            if (task.AssignedToUserIDs.Contains(assistantId))
+            if (task.AssignedToUserID == assistantId)
             {
                 if (task.PlannedStartTime?.ToLocalTime().Date == assignment.StartDate.Value.Date)
                 {
@@ -261,7 +260,7 @@ else
         // Lægger assistentens estimerede arbejdsminutter sammen for den valgte uge.
         foreach (WorkTask task in WorkTasks)
         {
-            if (task.AssignedToUserIDs.Contains(assistantId) &&
+            if (task.AssignedToUserID == assistantId &&
                 task.PlannedStartTime != null)
             {
                 DateTime date = task.PlannedStartTime.Value.ToLocalTime();

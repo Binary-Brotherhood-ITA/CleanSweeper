@@ -220,31 +220,27 @@ else
     }
     
    
-    // Finder navnene på de tildelte assistenter
+    /* GetAssistantName():
+     * 1. Kontrollerer, om arbejdsopgaven er tildelt.
+     * 2. Finder medarbejderen ud fra AssignedToUserID.
+     * 3. Returnerer medarbejderens fulde navn.
+     */
     private string GetAssistantName(WorkTask workTask)
     {
-        if (workTask.AssignedToUserIDs.Count == 0)
+        if (workTask.AssignedToUserID == null)
         {
             return "Ikke tildelt";
         }
 
-        List<string> names = new();
-
-        foreach (int assistantId in workTask.AssignedToUserIDs)
+        foreach (User user in users)
         {
-            User? user = users.Find(u => u.Id == assistantId);
-
-            if (user != null)
+            if (user.Id == workTask.AssignedToUserID)
             {
-                names.Add(user.FirstName + " " + user.LastName);
-            }
-            else
-            {
-                names.Add("Ukendt assistent");
+                return $"{user.FirstName} {user.LastName}";
             }
         }
 
-        return string.Join(", ", names);
+        return "Ukendt assistent";
     }
     
     /* GetStatusText():

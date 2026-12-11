@@ -176,31 +176,23 @@ else
         }
     }
 
-    // Finder navnene på de tildelte assistenter
-    private string GetAssistantName(WorkTask workTask)
+    // Finder navnet på den tildelte assistent
+    private string GetAssistantName(WorkTask task)
     {
-        if (workTask.AssignedToUserIDs.Count == 0)
+        if (task.AssignedToUserID == null)
         {
             return "Ikke tildelt";
         }
 
-        List<string> names = new();
-
-        foreach (int assistantId in workTask.AssignedToUserIDs)
+        foreach (User user in users)
         {
-            User? user = users.Find(u => u.Id == assistantId);
-
-            if (user != null)
+            if (user.Id == task.AssignedToUserID)
             {
-                names.Add(user.FirstName + " " + user.LastName);
-            }
-            else
-            {
-                names.Add("Ukendt assistent");
+                return user.FirstName + " " + user.LastName;
             }
         }
 
-        return string.Join(", ", names);
+        return "Ukendt assistent";
     }
 
     // Oversætter status til dansk
