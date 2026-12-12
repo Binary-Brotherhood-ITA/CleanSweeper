@@ -1,0 +1,55 @@
+﻿@page "/worktask/create"
+@page "/worktask/edit/{Id:int}"
+@using Frontend.Components.Shared
+
+@inject LoginService login
+
+<PageTitle>@(Id == null ? "Opret arbejdsopgave" : "Rediger arbejdsopgave")</PageTitle>
+
+@if (isAuthorized)
+{
+    <div class="work-task-page">
+
+        <a class="back-link" href="/worktask">
+            ← Tilbage til arbejdsopgaver
+        </a>
+
+        <h1>@(Id == null ? "Opret arbejdsopgave" : "Rediger arbejdsopgave")</h1>
+
+        <p class="subtitle">
+            @(Id == null
+                ? "Sammensæt en arbejdsopgave med adresse, lokaler og rengøringsopgaver"
+                : "Rediger arbejdsopgavens eksisterende oplysninger")
+        </p>
+
+        <!-- Formular til oprettelse af arbejdsopgaver -->
+
+        <WorkTaskForm @key="Id" Id="@Id" />
+
+    </div>
+}
+else
+{
+    <p>Indlæser eller ingen adgang til siden.</p>
+}
+
+@code {
+    [Parameter]
+    public int? Id { get; set; }
+
+    private bool isAuthorized = false;
+
+    // Kontrollerer om brugeren har adgang til siden
+    protected override async Task OnInitializedAsync()
+    {
+        if (await login.IsLoggedIn() == false)
+        {
+            return;
+        }
+
+        if (await login.GetUserRole() == "Manager")
+        {
+            isAuthorized = true;
+        }
+    }
+}

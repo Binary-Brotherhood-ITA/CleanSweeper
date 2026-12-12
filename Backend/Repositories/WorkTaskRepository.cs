@@ -153,10 +153,8 @@ namespace Backend.Repositories
                     return false;
                 }
 
-                UpdateResult result;
-
                 // Tæller til at holde styr på index i List assistantIds.
-                // Vi bruger det første Id til at assigne bruger på workTask. For hvert ekstra Id oprettes ny workTask.
+                // Vi bruger det første Id til at assigne bruger på workTask. For hvert ekstra assistantId oprettes ny workTask.
                 int index = 0;
                 foreach (int assistantId in assistantIds)
                 {
@@ -182,7 +180,7 @@ namespace Backend.Repositories
                     else
                     {
                         // Opret en ny WorkTask med oplysningerne fra den oprindelige WorkTask workTaskToAssign
-                        WorkTask? newWorkTask = new WorkTask
+                        WorkTask newWorkTask = new WorkTask
                         {
                             CreatedByUserID = workTaskToAssign.CreatedByUserID,
                             Address = workTaskToAssign.Address,
@@ -252,7 +250,7 @@ namespace Backend.Repositories
                     w => w.Id == workTaskId
                         && w.AssignedToUserID == assistantId
                         && w.Status == "InProgress"
-                        && w.StartedAt != null
+                        && w.StartedAt != null,
                     Builders<WorkTask>.Update
                         .Set(w => w.CompletedAt, DateTime.UtcNow)
                         .Set(w => w.Status, "Completed"));

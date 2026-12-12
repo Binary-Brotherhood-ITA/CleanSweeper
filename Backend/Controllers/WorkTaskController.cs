@@ -1,5 +1,4 @@
-﻿
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
 using Backend.Repositories;
 using Core;
@@ -46,7 +45,7 @@ namespace Backend.Controllers
             return Ok(workTasks);
         }
         
-        // Opretter arbejdsopgaven
+        // Opretter arbejdsopgave
         [HttpPost]
         public IActionResult CreateWorkTask(WorkTask workTask)
         {
@@ -71,9 +70,9 @@ namespace Backend.Controllers
         }
         
         /* UpdateWorkTask():
-         * 1. Kontrollerer, om arbejdsopgaven eksisterer.
-         * 2. Kontrollerer, om arbejdsopgaven må redigeres.
-         * 3. Kontrollerer, om arbejdsopgavens ID stemmer overens.
+         * 1. Kontrollerer, om arbejdsopgaven eksisterer via id fra URL query.
+         * 2. Kontrollerer, om arbejdsopgaven må redigeres ud fra status.
+         * 3. Kontrollerer, om arbejdsopgavens url query ID stemmer overens med ID fra DB.
          * 4. Opdaterer arbejdsopgaven gennem repositoryet.
          * 5. Returnerer en HTTP-response.
          */
@@ -149,8 +148,15 @@ namespace Backend.Controllers
                 return StatusCode(500, "Arbejdsopgaven kunne ikke slettes.");
             }
         }
-        
-        // Tildeler arbejdsopgaven til en eller flere assistenter
+
+        /* HttpPut:
+         * Tildeler arbejdsopgaven til en eller flere assistenter
+         * id = route parameter
+         * Funktionen sakl bruge: WorkTask id, id'er på assistenter som skal have opgaven, og planlagt starttid
+         * får id via route og de to andre via et Request-objekt. 
+         * 
+         * Vi kunne også få planlagt starttid via route, men det ser tosset ud PUT /api/worktask/10/assign?plannedStartTime=2026-12-15T07:00:00Z
+        */
         [HttpPut("{id}/assign")]
         public IActionResult AssignWorkTask(int id, AssignWorkTaskRequest request)
         {
@@ -278,22 +284,18 @@ namespace Backend.Controllers
             {
                 return NotFound("Assistenten findes ikke.");
             }
-
             if (assistant.Role != "Assistant")
             {
                 return StatusCode(403, "Brugeren er ikke en assistent.");
             }
-
             if (assistant.IsActive == false)
             {
                 return StatusCode(403, "Assistentens konto er deaktiveret.");
             }
-
-            if (!workTask.AssignedToUserIDs.Contains(assistantId))
+            if (workTask.AssignedToUserID != assistantId)
             {
                 return StatusCode(403, "Arbejdsopgaven er ikke tildelt assistenten.");
             }
-
             if (workTask.Status != requiredStatus)
             {
                 return BadRequest("Arbejdsopgaven har en ugyldig status.");
@@ -337,17 +339,6 @@ namespace Backend.Controllers
 
             return null;
         }
-    }
-
-    // Modtager oplysninger om tildelingen fra frontend
-    public class AssignWorkTaskRequest
-    {
-        [Required]
-        [MinLength(1, ErrorMessage = "Vælg mindst én assistent.")]
-        public List<int> AssistantIds { get; set; } = new();
-
-        [Required(ErrorMessage = "Vælg startdato og tidspunkt.")]
-        public DateTime? PlannedStartTime { get; set; }
     }
     
     // Modtager assistentens ID fra frontend
