@@ -432,24 +432,20 @@ else
         {
             HttpResponseMessage response;
 
+            // Samler User(medarbejderoplysninger) og Account(brugerkonti) i ét UserAdminRequest objektet
+            UserAdminRequest request = new UserAdminRequest();
+            request.User = newUser;
+            request.Account = newAccount;
+
             if (isEditing)
             {
-                // Opdaterer brugeroplysninger
-                response = await Http.PutAsJsonAsync($"api/user/{newUser.Id}",
-                    new
-                    {
-                        User = newUser,
-                        Account = newAccount
-                    });
+                // Opdaterer brugeroplysninger via API med brugerens Id og UserAdminRequest objektet som Http-Put-request
+                response = await Http.PutAsJsonAsync($"api/user/{newUser.Id}", request);
             }
             else
             {
-                // Opretter en ny bruger
-                response = await Http.PostAsJsonAsync("api/user", new
-                    {
-                        User = newUser,
-                        Account = newAccount
-                    });
+                // Opretter en ny bruger via API med UserAdminRequest objektet som Http-Post-request
+                response = await Http.PostAsJsonAsync("api/user", request);
             }
 
             if (response.IsSuccessStatusCode)

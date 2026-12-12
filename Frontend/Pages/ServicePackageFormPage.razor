@@ -8,8 +8,16 @@
 <PageTitle>Opret servicepakke</PageTitle>
 
 <div class="service-package-page">
-    <h1>Opret servicepakke</h1>
-    <p class="subtitle">Opret en ny servicepakke</p>
+    @if(PackageId != 0)
+    {
+        <h1>Rediger servicepakke</h1>
+        <p class="subtitle">Rediger en eksisterende servicepakke</p>
+    }
+    else
+    {
+        <h1>Opret servicepakke</h1>
+        <p class="subtitle">Opret en ny servicepakke</p>
+    }
     @if (isAuthorized && String.IsNullOrEmpty(errorMsgContent))
     {
         // Henter komponent med parametrene Package(ServicePackage), en liste med rengøringsopgaver som ikke allerede findes i servicepakken og evt. fejlbesked
@@ -22,14 +30,14 @@
 </div>
 
 @code {
-    // Modtager servicepakkens Id fra URL'en ved redigering
+    // Modtager servicepakkens Id fra URL'en ved redigering. Hvis PackageId==0 opretter bruger ny pakke. Hvis PackageId!=0 redigerer bruger en eksisterende pakke.
     [Parameter]
     public int PackageId { get; set; }
 
     // Kontrollerer brugerens adgang
     private bool isAuthorized = false;
 
-    // Den nye servicepakke, som formularen skal arbejde med
+    // Den servicepakke, som formularen skal arbejde med
     private ServicePackage newPackage = new();
 
     // Tilgængelige rengøringsopgaver fra databasen

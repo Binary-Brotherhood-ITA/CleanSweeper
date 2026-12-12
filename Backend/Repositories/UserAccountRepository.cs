@@ -95,7 +95,6 @@ namespace Backend.Repositories
         }
 
         // Opdaterer en eksisterende brugerkonto
-        // Opdaterer en eksisterende brugerkonto
         public bool UpdateUserAccount(UserAccount account)
         {
             try

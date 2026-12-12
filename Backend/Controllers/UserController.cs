@@ -77,7 +77,7 @@ namespace Backend.Controllers
 
         // Opretter en medarbejder og brugerkonto
         [HttpPost]
-        public IActionResult CreateUser(CreateUserRequest request)
+        public IActionResult CreateUser(UserAdminRequest request)
         {
             User user = request.User;
             UserAccount account = request.Account;
@@ -100,8 +100,7 @@ namespace Backend.Controllers
                 }
             }
 
-            UserAccount? existingAccount =
-                uar.GetUserAccountByUsername(account.Username);
+            UserAccount? existingAccount = uar.GetUserAccountByUsername(account.Username);
 
             if (existingAccount != null)
             {
@@ -117,8 +116,7 @@ namespace Backend.Controllers
 
             account.UserID = createdUser.Id;
 
-            UserAccount? createdAccount =
-                uar.CreateUserAccount(account);
+            UserAccount? createdAccount = uar.CreateUserAccount(account);
 
             if (createdAccount == null)
             {
@@ -130,7 +128,7 @@ namespace Backend.Controllers
 
         // Opdaterer medarbejder og brugerkonto
         [HttpPut("{id}")]
-        public IActionResult UpdateUser(int id, CreateUserRequest request)
+        public IActionResult UpdateUser(int id, UserAdminRequest request)
         {
             User user = request.User;
             UserAccount account = request.Account;
@@ -145,8 +143,7 @@ namespace Backend.Controllers
                 return NotFound("Medarbejderen findes ikke.");
             }
 
-            UserAccount? existingAccount =
-                uar.GetUserAccountByUserID(id);
+            UserAccount? existingAccount = uar.GetUserAccountByUserID(id);
 
             if (existingAccount == null)
             {
@@ -181,8 +178,7 @@ namespace Backend.Controllers
                 }
             }
 
-            UserAccount? existingUsername =
-                uar.GetUserAccountByUsername(account.Username);
+            UserAccount? existingUsername = uar.GetUserAccountByUsername(account.Username);
 
             if (existingUsername != null)
             {
@@ -262,12 +258,5 @@ namespace Backend.Controllers
                 return StatusCode(500, "Der opstod en databasefejl.");
             }
         }
-    }
-
-    // Samler medarbejder og brugerkonto
-    public class CreateUserRequest
-    {
-        public User User { get; set; } = new User();
-        public UserAccount Account { get; set; } = new UserAccount();
     }
 }
