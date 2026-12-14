@@ -82,6 +82,14 @@ td {
     border-bottom: 4px solid #e6edeb;
 }
 
+/* Sidevisning */
+.pagination {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
 /* Se detaljer og tildel */
 
 td a,

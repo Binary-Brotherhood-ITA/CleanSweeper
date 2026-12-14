@@ -22,6 +22,38 @@
 
         <h2>Arbejdsopgaver</h2>
 
+        <!-- Knap til forrige side -->
+        <div class="pagination">
+            <button type="button"
+                    @onclick="PreviousPage"
+                    disabled="@(currentPage == 1)">
+                Forrige
+            </button>
+
+            <!-- Status visning -->
+            @if (workTasks.Count == 0)
+            {
+                <span>Viser 0 opgaver</span>
+            }
+            else
+            {
+                int firstTask = (currentPage - 1) * pageSize + 1;
+                int lastTask = currentPage * pageSize;
+                if (lastTask > workTasks.Count)
+                {
+                    lastTask = workTasks.Count;
+                }
+                <span>Viser @firstTask til @lastTask af @workTasks.Count opgaver</span>
+            }
+
+            <!-- Knap til næste side -->
+            <button type="button"
+                    @onclick="NextPage"
+                    disabled="@(currentPage >= GetTotalPages())">
+                Næste
+            </button>
+        </div>
+
         <table>
             <thead>
                 <tr>
@@ -35,7 +67,7 @@
             </thead>
 
             <tbody>
-                @foreach (WorkTask task in workTasks)
+                @foreach (WorkTask task in GetCurrentPageWorkTasks())
                 {
                     <tr>
                         <td>@($"AO-{task.Id:D3}")</td>
@@ -128,6 +160,10 @@ else
     private bool isAuthorized = false;
     private string message = "";
 
+    // visning på siden - index og max antal visninger 
+    private int currentPage = 1;
+    private const int pageSize = 10;
+
     // Kontrollerer adgang til siden
     protected override async Task OnInitializedAsync()
     {
@@ -213,6 +249,55 @@ else
         }
 
         return "Ukendt assistent";
+    }
+
+    /* GetCurrentPageWorkTasks():
+     * Henter arbejdsopgaverne til den aktuelle side
+     * 
+     * Skip: springer et antal elementer i List over
+     * Take: henter et bestemt antal elementer fra listen
+     * Fx: hvis currentPage==1 springer vi 0 elementer over og starter ved index 0. Der hentes derfor fra index 0 til og med index 9 i listen. 
+     */
+    private List<WorkTask> GetCurrentPageWorkTasks()
+    {
+        return workTasks.Skip((currentPage - 1) * pageSize).Take(pageSize).ToList();
+    }
+
+    // Beregner det samlede antal sider
+    private int GetTotalPages()
+    {
+        int totalPages = workTasks.Count / pageSize;
+        // Hvis der er resterende arbejdsopgaver, tilføjes en ekstra side
+        if (workTasks.Count % pageSize > 0)
+        {
+            totalPages++;
+        }
+        // Sørger for, at vi altid har mindst én side
+        if (totalPages == 0)
+        {
+            totalPages = 1;
+        }
+        return totalPages;
+    }
+
+    // Går til forrige side
+    private void PreviousPage()
+    {
+        if (currentPage > 1)
+        {
+            currentPage--;
+            selectedTaskId = null;
+        }
+    }
+
+    // Går til næste side
+    private void NextPage()
+    {
+        if (currentPage < GetTotalPages())
+        {
+            currentPage++;
+            selectedTaskId = null;
+        }
     }
 
     // Åbner eller lukker arbejdsopgavens info
