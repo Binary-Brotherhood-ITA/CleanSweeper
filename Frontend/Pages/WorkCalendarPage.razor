@@ -48,8 +48,7 @@
             <h2>Mine arbejdsopgaver</h2>
         }
 
-        @if (userRole == "Assistant" ||
-             (userRole == "Manager" && selectedAssistantID != null))
+        @if (userRole == "Assistant" || (userRole == "Manager" && selectedAssistantID != null))
         {
             // Gemmer arbejdsopgaverne for ugen og den valgte dato
             List<WorkTask> weeklyWorkTasks = GetWeeklyWorkTasks();
@@ -82,10 +81,17 @@
                 </button>
             </div>
 
+            <!-- 
+            ISOWeek.GetWeekOfYear():
+            1. ISOWeek er en klasse i namespace System.Globalization.
+            2. GetWeekOfYear() beregner ugenummeret for en given dato efter international standard ISO 8601.
+            3. ISO-ugen starter mandag og slutter søndag.
+            4. Uge 1 er den uge, der indeholder årets første torsdag (og dermed mindst fire dage af det nye kalenderår).
+            -->
             <p class="week-period">
-                Uge @ISOWeek.GetWeekOfYear(GetStartOfWeek()) ·
-                @GetStartOfWeek().ToString("dd/MM/yyyy") -
-                @GetStartOfWeek().AddDays(6).ToString("dd/MM/yyyy")
+                Uge @ISOWeek.GetWeekOfYear(startOfWeek) ·
+                @startOfWeek.ToString("dd/MM/yyyy") -
+                @startOfWeek.AddDays(6).ToString("dd/MM/yyyy")
             </p>
 
             <div class="week-days">
@@ -162,27 +168,22 @@
                         {
                             <tr class="work-task-row"
                                 @onclick="() => OpenWorkTask(workTask.Id)">
-
                                 <td>
                                     @workTask.PlannedStartTime?.ToLocalTime().ToString("ddd dd/MM")
                                 </td>
-
                                 <td>@workTask.Address</td>
-
                                 <td>
                                     @workTask.PlannedStartTime?.ToLocalTime().ToString("HH:mm")
                                 </td>
-
-                                <td>@GetEstimatedEndTime(workTask)</td>
-
+                                <td>
+                                    @(workTask.GetEstimatedEndTime()?.ToLocalTime().ToString("HH:mm") ?? "Ikke angivet")
+                                </td>
                                 <td>@workTask.EstWorkTime min.</td>
-
                                 <td>
                                     <span class="task-status @workTask.Status">
                                         @GetStatusText(workTask.Status)
                                     </span>
                                 </td>
-
                             </tr>
                         }
                         </tbody>
@@ -209,7 +210,7 @@
 
     // Gemmer den valgte dato
     private DateTime selectedDate = DateTime.Today;
-    
+
     // Angiver om kalenderen viser hele ugen eller den valgte dato
     private bool showWholeWeek = false;
 
@@ -225,7 +226,7 @@
     // Gemmer alle assistenter, som manageren kan vælge imellem
     private List<LoginResponse> assistants = new List<LoginResponse>();
 
-    // Gemmer ID på den assistent, som manageren har valgt
+    // Gemmer ID på den assistent, hvis arbejdskalender vises
     private int? selectedAssistantID;
 
     /* OnInitializedAsync():
@@ -277,18 +278,18 @@
 
     /* GetWorkTasks():
      * 1. Sender en GET-request til Backend.
-     * 2. Modtager alle arbejdsopgaver som JSON.
-     * 3. Gemmer arbejdsopgaverne i listen workTasks.
+     * 2. Modtager alle arbejdsopgaver i JSON format i Http-Response's Body
+     * 3. Konverterer JSON-data til WorkTask objekter 
+     * 4. Gemmer arbejdsopgaverne i listen workTasks.
      */
     private async Task GetWorkTasks()
     {
-        workTasks = await Http.GetFromJsonAsync<List<WorkTask>>(
-            "api/worktask") ?? new List<WorkTask>();
+        workTasks = await Http.GetFromJsonAsync<List<WorkTask>>("api/worktask") ?? new List<WorkTask>();
     }
 
     /* GetAssistantWorkTasks():
      * 1. Finder ID på den assistent, hvis kalender skal vises.
-     * 2. Bruger eget ID, hvis brugeren er Assistant.
+     * 2. Bruger ID som blev gemt efter login, hvis brugeren er Assistant.
      * 3. Bruger den valgte assistents ID, hvis brugeren er Manager.
      * 4. Returnerer assistentens arbejdsopgaver.
      */
@@ -311,11 +312,9 @@
             return new List<WorkTask>();
         }
 
-        return workTasks.Where(workTask =>
-            workTask.AssignedToUserID == assistantID
-        ).ToList();
+        return workTasks.Where(workTask => workTask.AssignedToUserID == assistantID).ToList();
     }
-    
+
     /* GetDailyWorkTasks():
      * 1. Henter assistentens egne arbejdsopgaver.
      * 2. Filtrerer efter den valgte dato.
@@ -323,21 +322,24 @@
      */
     private List<WorkTask> GetDailyWorkTasks()
     {
-        return GetAssistantWorkTasks().Where(workTask =>
-            workTask.PlannedStartTime?.ToLocalTime().Date == selectedDate.Date
-        ).ToList();
+        return GetAssistantWorkTasks().Where(workTask => workTask.PlannedStartTime?.ToLocalTime().Date == selectedDate.Date).ToList();
     }
 
     /* GetStartOfWeek():
-     * 1. Finder ugedagen for den valgte dato.
-     * 2. Beregner antallet af dage tilbage til mandag.
-     * 3. Returnerer datoen for ugens mandag.
+     * 1. Tager udgangspunkt i den valgte dato uden klokkeslæt.
+     * 2. Kontrollerer, om datoen er en mandag.
+     * 3. Hvis ikke, trækker vi én dag fra datoen.
+     * 4. Gentager indtil vi finder mandagen.
+     * 5. Returnerer mandagens dato.
      */
     private DateTime GetStartOfWeek()
     {
-        int daysSinceMonday = ((int)selectedDate.DayOfWeek + 6) % 7;
-
-        return selectedDate.Date.AddDays(-daysSinceMonday);
+        DateTime startOfWeek = selectedDate.Date;
+        while (startOfWeek.DayOfWeek != DayOfWeek.Monday)
+        {
+            startOfWeek = startOfWeek.AddDays(-1);
+        }
+        return startOfWeek;
     }
 
     /* GetWeekDays():
@@ -387,7 +389,11 @@
     /* GetWeeklyWorkTasks():
      * 1. Finder ugens startdato og næste uges startdato.
      * 2. Henter assistentens egne arbejdsopgaver.
-     * 3. Filtrerer arbejdsopgaverne efter den viste uge.
+     * 3. Filtrerer arbejdsopgaverne efter den viste uge, hvor PlannedStartTime ikke er null, er større eller lig starten af ugen og mindre end slutningen af ugen
+     * Vi er nødt til at bruge .Value her, fordi vi skal sammenligne konkrete værdier: 
+     * PlannedStartTime er af datatypen DateTime? (nullable). 
+     * .ToLocalTime er en metode på DateTime (ikke nullable.
+     * .Value tager den konkrete værdi af PlannedStartTime, så det ikke længere er nullable, og så kan vi bruge .ToLocalTime().
      */
     private List<WorkTask> GetWeeklyWorkTasks()
     {
@@ -413,18 +419,14 @@
 
     /* GetAssistants():
      * 1. Henter alle brugerkonti gennem API'et.
-     * 2. Filtrerer efter rollen Assistant.
-     * 3. Gemmer de matchende assistenter i listen.
+     * 2. Konverterer JSON-dataen i Response body til en List med LoginResponse objekter.
+     * 3. Filtrerer efter rollen Assistant og IsActive
+     * 4. Gemmer de matchende assistenter i listen.
      */
     private async Task GetAssistants()
     {
-        List<LoginResponse> accounts = await Http.GetFromJsonAsync<List<LoginResponse>>(
-                "api/user/accounts") ?? new List<LoginResponse>();
-
-        assistants = accounts.Where(account =>
-            account.Role == "Assistant" &&
-            account.IsActive == true
-        ).ToList();
+        List<LoginResponse> accounts = await Http.GetFromJsonAsync<List<LoginResponse>>("api/user/accounts") ?? new List<LoginResponse>();
+        assistants = accounts.Where(account => account.Role == "Assistant" && account.IsActive == true).ToList();
     }
 
     /* GetStatusText():
@@ -451,25 +453,6 @@
                 return status;
         }
     }
-
-
-    /* GetEstimatedEndTime():
-     * 1. Kontrollerer, om starttidspunkt og arbejdstid findes.
-     * 2. Lægger den estimerede arbejdstid til starttidspunktet.
-     * 3. Returnerer det estimerede sluttidspunkt.
-     */
-    private string GetEstimatedEndTime(WorkTask workTask)
-    {
-        if (workTask.PlannedStartTime == null || workTask.EstWorkTime == null)
-        {
-            return "Ikke angivet";
-        }
-
-        DateTime endTime = workTask.PlannedStartTime.Value
-            .AddMinutes(workTask.EstWorkTime.Value);
-
-        return endTime.ToLocalTime().ToString("HH:mm");
-    }
     
     /* GetDisplayedWorkTasks():
      * 1. Modtager arbejdsopgaverne for ugen og den valgte dato.
@@ -478,17 +461,13 @@
      */
     private List<WorkTask> GetDisplayedWorkTasks(List<WorkTask> weeklyWorkTasks, List<WorkTask> dailyWorkTasks)
     {
-        if (showWholeWeek)
+        if(showWholeWeek)
         {
-            return weeklyWorkTasks
-                .OrderBy(workTask => workTask.PlannedStartTime)
-                .ToList();
+            return weeklyWorkTasks.OrderBy(workTask => workTask.PlannedStartTime).ToList();
         }
-
-        return dailyWorkTasks
-            .OrderBy(workTask => workTask.PlannedStartTime)
-            .ToList();
+        return dailyWorkTasks.OrderBy(workTask => workTask.PlannedStartTime).ToList();
     }
+
     // Åbner arbejdsopgavens detaljeside, når assistenten trykker på rækken
     private void OpenWorkTask(int id)
     {

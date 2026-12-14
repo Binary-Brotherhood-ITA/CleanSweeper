@@ -25,5 +25,16 @@ namespace Core
         [Required]
         [MinLength(1, ErrorMessage = "Tilføj mindst ét lokale.")]
         public List<Room> Rooms { get; set; } = new();
+
+        // beregner estimeret sluttidspunkt ud fra start tid og estimeret arbejdstid. Returnerer DateTime?
+        public DateTime? GetEstimatedEndTime()
+        {
+            if (PlannedStartTime == null || EstWorkTime == null)
+            {
+                return null;
+            }
+
+            return PlannedStartTime.Value.AddMinutes(EstWorkTime.Value);
+        }
     }
 }

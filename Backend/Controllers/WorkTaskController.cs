@@ -39,8 +39,7 @@ namespace Backend.Controllers
         [HttpGet("completed")]
         public IActionResult GetCompletedWorkTasks()
         {
-            List<WorkTask> workTasks =
-                wtr.GetCompletedWorkTasks();
+            List<WorkTask> workTasks = wtr.GetCompletedWorkTasks();
 
             return Ok(workTasks);
         }

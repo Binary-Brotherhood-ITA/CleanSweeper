@@ -39,12 +39,12 @@
                     <label>Tidspunkt</label>
                     <p>
                         @workTask.PlannedStartTime?.ToLocalTime().ToString("HH:mm")
-                        – @GetEndTime()
+                        – @(workTask.GetEstimatedEndTime()?.ToLocalTime().ToString("HH:mm") ?? "-")
                     </p>
                 </div>
 
                 <div class="information-item">
-                    <label>Estimeret arbejdstid</label>
+                    <label>Arbejdstid</label>
                     <p>@workTask.EstWorkTime min.</p>
                 </div>
 
@@ -208,25 +208,6 @@ else
         {
             message = "Kunne ikke opdatere arbejdsopgaven.";
         }
-    }
-
-    // Beregner det estimerede sluttidspunkt
-    private string GetEndTime()
-    {
-        if (workTask?.PlannedStartTime == null)
-        {
-            return "-";
-        }
-
-        if (workTask.EstWorkTime == null)
-        {
-            return "-";
-        }
-
-        DateTime endTime = workTask.PlannedStartTime.Value
-            .AddMinutes(workTask.EstWorkTime.Value);
-
-        return endTime.ToLocalTime().ToString("HH:mm");
     }
 
     // Oversætter status til dansk
