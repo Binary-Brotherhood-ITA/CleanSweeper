@@ -1,8 +1,7 @@
-
 @page "/worktask"
-
 @inject HttpClient Http
 @inject LoginService login
+@inject WorkTaskService taskService
 
 <PageTitle>Arbejdsopgaver</PageTitle>
 
@@ -45,7 +44,7 @@
                         <td>@GetAssistantName(task)</td>
                         <td>
                             <span class="task-status @task.Status">
-                                @GetStatusText(task.Status)
+                                @taskService.GetStatusText(task.Status)
                             </span>
                         </td>
 
@@ -148,17 +147,39 @@ else
         await GetUsers();
     }
 
-    // Henter alle arbejdsopgaver
+    // Henter alle arbejdsopgaver og sorterer dem efter status og derefter efter planlagt startdato
     private async Task GetWorkTasks()
     {
         try
         {
-            workTasks = await Http.GetFromJsonAsync<List<WorkTask>>(
-                "api/worktask") ?? new();
+            List<WorkTask> loadedWorkTasks = await Http.GetFromJsonAsync<List<WorkTask>>("api/worktask") ?? new();
+
+            workTasks = loadedWorkTasks.OrderBy(workTask => GetStatusOrder(workTask.Status)).ThenBy(workTask => workTask.PlannedStartTime).ToList();
         }
         catch
         {
             message = "Kunne ikke hente arbejdsopgaver.";
+        }
+    }
+
+    private int GetStatusOrder(string status)
+    {
+        switch (status)
+        {
+            case "Unassigned":
+                return 0;
+
+            case "Assigned":
+                return 1;
+
+            case "InProgress":
+                return 2;
+
+            case "Completed":
+                return 3;
+
+            default:
+                return 4;
         }
     }
 
@@ -167,8 +188,7 @@ else
     {
         try
         {
-            users = await Http.GetFromJsonAsync<List<User>>(
-                "api/user") ?? new();
+            users = await Http.GetFromJsonAsync<List<User>>("api/user") ?? new();
         }
         catch
         {
@@ -193,32 +213,6 @@ else
         }
 
         return "Ukendt assistent";
-    }
-
-    // Oversætter status til dansk
-    private string GetStatusText(string status)
-    {
-        if (status == "Unassigned")
-        {
-            return "Kladde";
-        }
-
-        if (status == "Assigned")
-        {
-            return "Planlagt";
-        }
-
-        if (status == "InProgress")
-        {
-            return "Igangværende";
-        }
-
-        if (status == "Completed")
-        {
-            return "Afsluttet";
-        }
-        
-        return status;
     }
 
     // Åbner eller lukker arbejdsopgavens info

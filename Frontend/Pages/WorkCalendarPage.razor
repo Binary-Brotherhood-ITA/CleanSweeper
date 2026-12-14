@@ -4,6 +4,7 @@
 @inject NavigationManager nav
 @inject HttpClient Http
 @inject LoginService login
+@inject WorkTaskService taskService
 @using System.Globalization
 
 <PageTitle>Arbejdskalender</PageTitle>
@@ -166,7 +167,7 @@
                         <tbody>
                         @foreach (WorkTask workTask in displayedWorkTasks)
                         {
-                            <tr class="work-task-row"
+                            <tr class="@(userRole == "Manager" ? "work-task-row-manager" : "work-task-row")"
                                 @onclick="() => OpenWorkTask(workTask.Id)">
                                 <td>
                                     @workTask.PlannedStartTime?.ToLocalTime().ToString("ddd dd/MM")
@@ -181,7 +182,7 @@
                                 <td>@workTask.EstWorkTime min.</td>
                                 <td>
                                     <span class="task-status @workTask.Status">
-                                        @GetStatusText(workTask.Status)
+                                        @taskService.GetStatusText(workTask.Status)
                                     </span>
                                 </td>
                             </tr>
@@ -427,31 +428,6 @@
     {
         List<LoginResponse> accounts = await Http.GetFromJsonAsync<List<LoginResponse>>("api/user/accounts") ?? new List<LoginResponse>();
         assistants = accounts.Where(account => account.Role == "Assistant" && account.IsActive == true).ToList();
-    }
-
-    /* GetStatusText():
-     * Oversætter arbejdsopgavens status til dansk.
-     * Ændrer ikke den oprindelige værdi i databasen.
-     */
-    private string GetStatusText(string status)
-    {
-        switch (status)
-        {
-            case "Unassigned":
-                return "Ikke tildelt";
-
-            case "Assigned":
-                return "Planlagt";
-
-            case "InProgress":
-                return "Igangværende";
-
-            case "Completed":
-                return "Afsluttet";
-                
-            default:
-                return status;
-        }
     }
     
     /* GetDisplayedWorkTasks():

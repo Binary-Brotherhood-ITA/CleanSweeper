@@ -259,3 +259,8 @@
     background-color: #dcefe7;
     cursor: pointer;
 }
+
+/* Fremhæver arbejdsopgaven, når musen holdes over rækken */
+.calendar-table .work-task-row-manager {
+    background-color: white;
+}

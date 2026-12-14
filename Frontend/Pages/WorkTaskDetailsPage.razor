@@ -1,8 +1,8 @@
-﻿
-@page "/worktask/details/{Id:int}"
+﻿@page "/worktask/details/{Id:int}"
 @using Core
 @inject HttpClient Http
 @inject LoginService login
+@inject WorkTaskService taskService
 
 <PageTitle>Arbejdsopgave</PageTitle>
 
@@ -18,7 +18,7 @@
             <h1>Arbejdsopgave</h1>
 
             <span class="task-status @workTask.Status">
-                @GetStatusText()
+                @taskService.GetStatusText(workTask.Status)
             </span>
         </div>
 
@@ -38,8 +38,7 @@
                 <div class="information-item">
                     <label>Tidspunkt</label>
                     <p>
-                        @workTask.PlannedStartTime?.ToLocalTime().ToString("HH:mm")
-                        – @(workTask.GetEstimatedEndTime()?.ToLocalTime().ToString("HH:mm") ?? "-")
+                        @workTask.PlannedStartTime?.ToLocalTime().ToString("HH:mm") – @(workTask.GetEstimatedEndTime()?.ToLocalTime().ToString("HH:mm") ?? "-")
                     </p>
                 </div>
 
@@ -158,9 +157,7 @@ else
     {
         try
         {
-            List<WorkTask> tasks =
-                await Http.GetFromJsonAsync<List<WorkTask>>(
-                    "api/worktask") ?? new();
+            List<WorkTask> tasks = await Http.GetFromJsonAsync<List<WorkTask>>("api/worktask") ?? new();
 
             workTask = null;
 
@@ -191,9 +188,7 @@ else
         try
         {
             HttpResponseMessage response =
-                await Http.PutAsJsonAsync(
-                    $"api/worktask/{Id}/{action}",
-                    new { AssistantId = userID });
+                await Http.PutAsJsonAsync($"api/worktask/{Id}/{action}", new { AssistantId = userID });
 
             if (response.IsSuccessStatusCode)
             {
@@ -208,26 +203,5 @@ else
         {
             message = "Kunne ikke opdatere arbejdsopgaven.";
         }
-    }
-
-    // Oversætter status til dansk
-    private string GetStatusText()
-    {
-        if (workTask?.Status == "Assigned")
-        {
-            return "Planlagt";
-        }
-
-        if (workTask?.Status == "InProgress")
-        {
-            return "Igangværende";
-        }
-
-        if (workTask?.Status == "Completed")
-        {
-            return "Afsluttet";
-        }
-        
-        return "Ikke tildelt";
     }
 }

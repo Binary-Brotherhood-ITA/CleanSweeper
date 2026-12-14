@@ -29,11 +29,10 @@ namespace Core
         // beregner estimeret sluttidspunkt ud fra start tid og estimeret arbejdstid. Returnerer DateTime?
         public DateTime? GetEstimatedEndTime()
         {
-            if (PlannedStartTime == null || EstWorkTime == null)
+            if(PlannedStartTime == null || EstWorkTime == null)
             {
                 return null;
             }
-
             return PlannedStartTime.Value.AddMinutes(EstWorkTime.Value);
         }
     }

@@ -25,36 +25,15 @@
                     <label>Startdato</label>
 
                     <!-- Dropdown til valg af startdato -->
-                    <InputSelect @bind-Value="assignment.StartDate">
-                        <option value="">Vælg dato</option>
-
-                        @for (int i = 0; i < 365; i++)
-                        {
-                            // Opretter en dato for hver dag fra dags dato
-                            DateTime date = DateTime.Today.AddDays(i);
-                            <option value="@date.ToString()">@date.ToString("dd-MM-yyyy")</option>
-                        }
-                    </InputSelect>
+                    <input type="date" @bind="assignment.StartDate" />
                 </div>
 
                 <div class="form-column">
                     <label>Starttidspunkt</label>
-
-                    <!-- Dropdown til valg af starttidspunkt -->
-                    <InputSelect @bind-Value="assignment.StartTime">
-                        <option value="">Vælg tidspunkt</option>
-
-                        @for (int hour = 0; hour < 24; hour++)
-                        {
-                            // Opretter tidspunkter med 15 minutters interval
-                            for (int minute = 0; minute < 60; minute += 15)
-                            {
-                                // Sammensætter timer og minutter
-                                TimeOnly time = new TimeOnly(hour, minute);
-                                <option value="@time.ToString()">@time.ToString("HH':'mm")</option>
-                            }
-                        }
-                    </InputSelect>
+                    
+                    <!-- Vælger starttidspunkt -->
+                    <InputDate Type="InputDateType.Time"
+                               @bind-Value="assignment.StartTime" />
                 </div>
 
                 <!-- Vælg en eller flere assistenter -->

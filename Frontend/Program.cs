@@ -16,5 +16,6 @@ builder.Services.AddScoped(sp => new HttpClient
 
 builder.Services.AddBlazoredSessionStorage();
 builder.Services.AddScoped<LoginService>();
+builder.Services.AddScoped<WorkTaskService>();
 
 await builder.Build().RunAsync();
