@@ -37,8 +37,14 @@ builder.Services.AddScoped<ServicePackageRepository>();
 
 // MongoDB
 var connectionString = builder.Configuration["MongoDB:ConnectionString"];
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException("Angiv MongoDB:ConnectionString via User Secrets eller MongoDB__ConnectionString.");
+}
+
+var databaseName = builder.Configuration["MongoDB:DatabaseName"] ?? "CleanSweeperDB";
 var mongoClient = new MongoClient(connectionString);
-builder.Services.AddSingleton<IMongoDatabase>(mongoClient.GetDatabase("CleanSweeperDB"));
+builder.Services.AddSingleton<IMongoDatabase>(mongoClient.GetDatabase(databaseName));
 
 var app = builder.Build();
 
@@ -50,12 +56,17 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
+// Render afslutter HTTPS ved sin proxy. Lokalt håndterer API'et viderestillingen.
+if (!builder.Configuration.GetValue<bool>("RENDER"))
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseCors("AllowFrontend");
 
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapGet("/health", () => Results.Ok("OK"));
 
 app.Run();
