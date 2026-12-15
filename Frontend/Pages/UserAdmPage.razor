@@ -93,8 +93,7 @@ else if (isAuthorized)
                             <label>Adgangskode</label>
                         }
 
-                        <InputText type="password"
-                                   @bind-Value="newAccount.Password" />
+                        <InputText type="password" @bind-Value="newAccount.Password" />
                     </div>
 
                 </div>
@@ -194,8 +193,7 @@ else if (isAuthorized)
                                         @if (userToDeleteId == user.Id)
                                         {
                                             <span>Vil du slette brugeren?</span>
-                                            <button type="button" class="delete-button"
-                                                    @onclick="() => DeleteUser(user.Id)">
+                                            <button type="button" class="delete-button" @onclick="() => DeleteUser(user.Id)">
                                                 Ja, slet
                                             </button>
                                             <button type="button" @onclick="CancelDelete">
@@ -207,8 +205,7 @@ else if (isAuthorized)
                                             <button @onclick="() => OpenEditForm(user, account)">
                                                 Rediger
                                             </button>
-                                            <button type="button" class="delete-button"
-                                                    @onclick="() => OpenDeleteConfirmation(user.Id)">
+                                            <button type="button" class="delete-button" @onclick="() => OpenDeleteConfirmation(user.Id)">
                                                 Slet
                                             </button>
                                         }

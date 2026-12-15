@@ -190,8 +190,7 @@ else
      */
     private async Task GetWorkTasks()
     {
-        workTasks = await Http.GetFromJsonAsync<List<WorkTask>>(
-            "api/worktask") ?? new List<WorkTask>();
+        workTasks = await Http.GetFromJsonAsync<List<WorkTask>>("api/worktask") ?? new List<WorkTask>();
     }
 
     /* GetUsers():
@@ -201,8 +200,7 @@ else
      */
     private async Task GetUsers()
     {
-        users = await Http.GetFromJsonAsync<List<User>>(
-            "api/user") ?? new List<User>();
+        users = await Http.GetFromJsonAsync<List<User>>("api/user") ?? new List<User>();
     }
     
     /* GetDailyWorkTasks():

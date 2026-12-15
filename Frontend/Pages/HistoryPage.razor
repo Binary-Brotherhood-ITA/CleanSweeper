@@ -38,9 +38,7 @@
             </div>
             
             <!-- Nulstiller søgefelt og datofilter -->
-            <button type="button"
-                    class="reset-button"
-                    @onclick="ResetFilters">
+            <button type="button" class="reset-button" @onclick="ResetFilters">
                 Nulstil filtre
             </button>
 
@@ -134,7 +132,7 @@
     else
     {
         <div class="history-message access-message">
-            Du har ikke rettighed til at se indholdet.
+            Du har ikke rettighed til at se indholdet motherfuker.
         </div>
     }
 
@@ -223,8 +221,7 @@
             return "Ikke registreret";
         }
 
-        TimeSpan actualWorkTime = workTask.CompletedAt.Value
-                                  - workTask.StartedAt.Value;
+        TimeSpan actualWorkTime = workTask.CompletedAt.Value - workTask.StartedAt.Value;
 
         return actualWorkTime.TotalMinutes.ToString("0") + " min.";
     }

@@ -30,9 +30,7 @@ else
     
             <!-- Knap til forrige side -->
             <div class="pagination">
-                <button type="button"
-                        @onclick="PreviousPage"
-                        disabled="@(currentPage == 1)">
+                <button type="button" @onclick="PreviousPage" disabled="@(currentPage == 1)">
                     Forrige
                 </button>
     
@@ -53,9 +51,7 @@ else
                 }
     
                 <!-- Knap til næste side -->
-                <button type="button"
-                        @onclick="NextPage"
-                        disabled="@(currentPage >= GetTotalPages())">
+                <button type="button" @onclick="NextPage" disabled="@(currentPage >= GetTotalPages())">
                     Næste
                 </button>
             </div>
@@ -87,8 +83,7 @@ else
                             </td>
     
                             <td>
-                                <button class="text-button"
-                                        @onclick="() => ShowDetails(task.Id)">
+                                <button class="text-button" @onclick="() => ShowDetails(task.Id)">
                                     Se detaljer
                                 </button>
     

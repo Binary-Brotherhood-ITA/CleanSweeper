@@ -98,8 +98,7 @@
             <div class="week-days">
                 @foreach (DateTime day in GetWeekDays())
                 {
-                    <button type="button"
-                            class="@(day.Date == selectedDate.Date ? "week-day selected-day" : "week-day")"
+                    <button type="button" class="@(day.Date == selectedDate.Date ? "week-day selected-day" : "week-day")"
                             @onclick="() => selectedDate = day">
 
                         @day.ToString("ddd dd/MM")
@@ -127,19 +126,14 @@
                     <h3>@dailyWorkTasks.Count</h3>
                     <p>Arbejdsopgaver på valgt dato</p>
                 </div>
-
             </div>
             
             <div class="calendar-view">
-                <button type="button"
-                        class="@(!showWholeWeek ? "active-view" : "")"
-                        @onclick="() => showWholeWeek = false">
+                <button type="button" class="@(!showWholeWeek ? "active-view" : "")" @onclick="() => showWholeWeek = false">
                     Dagsvisning
                 </button>
 
-                <button type="button"
-                        class="@(showWholeWeek ? "active-view" : "")"
-                        @onclick="() => showWholeWeek = true">
+                <button type="button" class="@(showWholeWeek ? "active-view" : "")" @onclick="() => showWholeWeek = true">
                     Ugevisning
                 </button>
             </div>
