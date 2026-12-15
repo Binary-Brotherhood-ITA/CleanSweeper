@@ -132,7 +132,7 @@
     else
     {
         <div class="history-message access-message">
-            Du har ikke rettighed til at se indholdet motherfuker.
+            Du har ikke rettighed til at se indholdet.
         </div>
     }
 
@@ -140,10 +140,10 @@
 
 @code {
     // Liste til opbevaring af afsluttede arbejdsopgaver
-    private List<WorkTask> completedWorkTasks = new List<WorkTask>();
+    private List<WorkTask> completedWorkTasks = new();
 
-    // Gemmer brugernes ID og fulde navn
-    private Dictionary<int, string> assistantNames = new Dictionary<int, string>();
+    // Gemmer alle medarbejdere fra databasen
+    private List<User> users = new();
 
     // Gemmer brugerens indtastning i søgefeltet
     private string searchText = "";
@@ -163,8 +163,8 @@
     /* OnInitializedAsync():
      * 1. Kontrollerer, om brugeren er logget ind.
      * 2. Kontrollerer, om brugeren har rollen Manager.
-     * 3. Henter arbejdsopgaver og brugernes navne.
-     * 4. Håndterer eventuelle fejl under API-kaldene.
+     * 3. Henter afsluttede arbejdsopgaver og medarbejdere.
+     * * 4. Håndterer eventuelle fejl under API-kaldene.
      * 5. Afslutter indlæsningen.
      */
     protected override async Task OnInitializedAsync()
@@ -183,7 +183,7 @@
                 isAuthorized = true;
 
                 await GetCompletedWorkTasks();
-                await GetAssistantNames();
+                await GetUsers();
             }
         }
         catch (Exception ex)
@@ -206,7 +206,7 @@
      */
     private async Task GetCompletedWorkTasks()
     {
-        completedWorkTasks = await Http.GetFromJsonAsync<List<WorkTask>>("api/worktask/completed") ?? new List<WorkTask>();
+        completedWorkTasks = await Http.GetFromJsonAsync<List<WorkTask>>("api/worktask/completed") ?? new();
     }
 
     /* GetActualWorkTime():
@@ -227,52 +227,17 @@
     }
 
     
-    /* GetAssistantNames() (US-32):
-     * 1. Gennemgår alle afsluttede arbejdsopgaver.
-     * 2. Finder den tildelte brugers ID.
-     * 3. Henter brugerens navn fra Backend.
-     * 4. Gemmer ID og navn i vores Dictionary.
-     */
-    private async Task GetAssistantNames()
+    // Henter alle medarbejdere fra backend
+    private async Task GetUsers()
     {
-        foreach (WorkTask workTask in completedWorkTasks)
-        {
-            // Springer arbejdsopgaver uden en tildelt bruger over
-            if (workTask.AssignedToUserID == null)
-            {
-                continue;
-            }
-
-            int userID = workTask.AssignedToUserID.Value;
-
-            // Kontrollerer, om navnet allerede er hentet
-            if (!assistantNames.ContainsKey(userID))
-            {
-                using var response = await Http.GetAsync($"api/user/{userID}/name");
-
-                if (response.IsSuccessStatusCode)
-                {
-                    string? name = await response.Content.ReadFromJsonAsync<string>();
-
-                    assistantNames[userID] = name ?? "Ukendt bruger";
-                }
-                else if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
-                {
-                    assistantNames[userID] = "Ukendt bruger";
-                }
-                else
-                {
-                    assistantNames[userID] = "Kunne ikke hente navn";
-                }
-            }
-        }
+        users = await Http.GetFromJsonAsync<List<User>>("api/user") ?? new();
     }
 
-/* GetAssistantName():
- * 1. Kontrollerer, om arbejdsopgaven har en tildelt bruger.
- * 2. Finder brugerens navn i vores Dictionary.
- * 3. Returnerer navnet til tabellen.
- */
+    /* GetAssistantName():
+     * 1. Kontrollerer, om arbejdsopgaven er tildelt.
+     * 2. Finder medarbejderen ud fra AssignedToUserID.
+     * 3. Returnerer medarbejderens fulde navn.
+     */
     private string GetAssistantName(WorkTask workTask)
     {
         if (workTask.AssignedToUserID == null)
@@ -280,11 +245,12 @@
             return "Ikke tildelt";
         }
 
-        int userID = workTask.AssignedToUserID.Value;
-
-        if (assistantNames.ContainsKey(userID))
+        foreach (User user in users)
         {
-            return assistantNames[userID];
+            if (user.Id == workTask.AssignedToUserID)
+            {
+                return user.FirstName + " " + user.LastName;
+            }
         }
 
         return "Ukendt bruger";
