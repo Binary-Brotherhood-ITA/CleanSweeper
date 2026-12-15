@@ -1,8 +1,8 @@
 ﻿@page "/dashboard"
 @using Core
-
 @inject HttpClient Http
 @inject LoginService login
+@inject WorkTaskService taskService
 
 <PageTitle>Dashboard</PageTitle>
 
@@ -62,66 +62,64 @@ else
         <!-- Oversigt over dagens arbejdsopgaver -->
         <h2>Dagens arbejdsopgaver</h2>
 
-    @if (dailyWorkTasks.Count == 0)
-    {
-        <p>Ingen arbejdsopgaver planlagt til i dag.</p>
-    }
-    else
-    {
-        <div class="dashboard-table-container">
-            <table class="dashboard-table">
+        @if (dailyWorkTasks.Count == 0)
+        {
+            <p>Ingen arbejdsopgaver planlagt til i dag.</p>
+        }
+        else
+        {
+            <div class="dashboard-table-container">
+                <table class="dashboard-table">
 
-                <thead>
-                <tr>
-                    <th>Starttidspunkt</th>
-                    <th>Adresse</th>
-                    <th>Assistent</th>
-                    <th>Status</th>
-                </tr>
-                </thead>
-
-                <tbody>
-                @foreach (WorkTask workTask in dailyWorkTasks)
-                {
+                    <thead>
                     <tr>
-                        <td>
-                            @workTask.PlannedStartTime?.ToLocalTime().ToString("HH:mm")
-                        </td>
-
-                        <td>@workTask.Address</td>
-
-                        <td>@GetAssistantName(workTask)</td>
-
-                        <td>
-                            <span class="task-status @workTask.Status">
-                                @GetStatusText(workTask.Status)
-                            </span>
-                        </td>
+                        <th>Starttidspunkt</th>
+                        <th>Adresse</th>
+                        <th>Assistent</th>
+                        <th>Status</th>
                     </tr>
-                }
-                </tbody>
+                    </thead>
 
-            </table>
+                    <tbody>
+                    @foreach (WorkTask workTask in dailyWorkTasks)
+                    {
+                        <tr>
+                            <td>
+                                @workTask.PlannedStartTime?.ToLocalTime().ToString("HH:mm")
+                            </td>
+
+                            <td>@workTask.Address</td>
+
+                            <td>@GetAssistantName(workTask)</td>
+
+                            <td>
+                                <span class="task-status @workTask.Status">
+                                    @taskService.GetStatusText(workTask.Status)
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+        
+        <!-- Genveje til dashboardets vigtigste funktioner -->
+        <div class="dashboard-actions">
+
+            <a href="/worktask/create" class="action-button">
+                Opret arbejdsopgave
+            </a>
+
+            <a href="/worktask" class="action-button">
+                Tildel arbejdsopgave
+            </a>
+
+            <a href="/workcalendar" class="action-button">
+                Se kalender
+            </a>
+
         </div>
-    }
-    
-    <!-- Genveje til dashboardets vigtigste funktioner -->
-    <div class="dashboard-actions">
-
-        <a href="/worktask/create" class="action-button">
-            Opret arbejdsopgave
-        </a>
-
-        <a href="/worktask" class="action-button">
-            Tildel arbejdsopgave
-        </a>
-
-        <a href="/workcalendar" class="action-button">
-            Se kalender
-        </a>
-
-    </div>
-
     </div>
 }
 
@@ -237,32 +235,6 @@ else
                 return $"{user.FirstName} {user.LastName}";
             }
         }
-
         return "Ukendt assistent";
-    }
-    
-    /* GetStatusText():
-     * Oversætter arbejdsopgavens status til dansk.
-     * Ændrer ikke den oprindelige værdi i databasen.
-     */
-    private string GetStatusText(string status)
-    {
-        switch (status)
-        {
-            case "Unassigned":
-                return "Ikke tildelt";
-
-            case "Assigned":
-                return "Planlagt";
-
-            case "InProgress":
-                return "Igangværende";
-
-            case "Completed":
-                return "Afsluttet";
-                
-            default:
-                return status;
-        }
     }
 }

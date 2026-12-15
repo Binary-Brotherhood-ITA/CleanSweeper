@@ -180,8 +180,7 @@ else
     {
         try
         {
-            HttpResponseMessage response =
-                await Http.PutAsJsonAsync($"api/worktask/{Id}/{action}", new { AssistantId = userID });
+            HttpResponseMessage response = await Http.PutAsJsonAsync($"api/worktask/{Id}/{action}", new { AssistantId = userID });
 
             if (response.IsSuccessStatusCode)
             {

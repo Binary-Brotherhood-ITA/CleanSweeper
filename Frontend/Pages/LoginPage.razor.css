@@ -4,6 +4,7 @@
     height: 100vh;
     width: 100%;
     display: flex;
+    flex-direction: column;
     justify-content: center;
     align-items: center;
     background: transparent;
@@ -17,6 +18,17 @@
     background-color: white;
     border-radius: 12px;
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+.app-logo {
+    width: 100%;
+    max-width: 400px;
+    background-color: white;
+    margin-bottom: 10px;
+}
+.app-logo img {
+    display: block;
+    width: 100%;
+    height: auto;
 }
 
 .login-box h3 {
