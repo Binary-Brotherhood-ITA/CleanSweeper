@@ -5,182 +5,200 @@
 
 <PageTitle>Arbejdsopgaver</PageTitle>
 
-@if (isAuthorized)
+@if(isLoading)
 {
-    <div class="work-task-overview">
-
-        <h1>Arbejdsopgaver</h1>
-        <p class="subtitle">
-            Overblik over oprettede og tildelte arbejdsopgaver
-        </p>
-
-        <div class="top-buttons">
-            <a class="action-button" href="/worktask/create">
-                + Opret arbejdsopgave
-            </a>
-        </div>
-
-        <h2>Arbejdsopgaver</h2>
-
-        <!-- Knap til forrige side -->
-        <div class="pagination">
-            <button type="button"
-                    @onclick="PreviousPage"
-                    disabled="@(currentPage == 1)">
-                Forrige
-            </button>
-
-            <!-- Status visning -->
-            @if (workTasks.Count == 0)
-            {
-                <span>Viser 0 opgaver</span>
-            }
-            else
-            {
-                int firstTask = (currentPage - 1) * pageSize + 1;
-                int lastTask = currentPage * pageSize;
-                if (lastTask > workTasks.Count)
-                {
-                    lastTask = workTasks.Count;
-                }
-                <span>Viser @firstTask til @lastTask af @workTasks.Count opgaver</span>
-            }
-
-            <!-- Knap til næste side -->
-            <button type="button"
-                    @onclick="NextPage"
-                    disabled="@(currentPage >= GetTotalPages())">
-                Næste
-            </button>
-        </div>
-
-        <table>
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Adresse</th>
-                    <th>Dato</th>
-                    <th>Assistent</th>
-                    <th>Status</th>
-                    <th>Handling</th>
-                </tr>
-            </thead>
-
-            <tbody>
-                @foreach (WorkTask task in GetCurrentPageWorkTasks())
-                {
-                    <tr>
-                        <td>@($"AO-{task.Id:D3}")</td>
-                        <td>@task.Address</td>
-                        <td>@task.PlannedStartTime?.ToLocalTime().ToString("dd/MM/yyyy")</td>
-                        <td>@GetAssistantName(task)</td>
-                        <td>
-                            <span class="task-status @task.Status">
-                                @taskService.GetStatusText(task.Status)
-                            </span>
-                        </td>
-
-                        <td>
-                            <button class="text-button"
-                                    @onclick="() => ShowDetails(task.Id)">
-                                Se detaljer
-                            </button>
-
-                            @if (task.Status == "Unassigned")
-                            {
-                                <a href="@($"/worktask/assign/{task.Id}")">
-                                    Tildel
-                                </a>
-                            }
-
-                            @if (task.Status == "Unassigned" ||
-                                 task.Status == "Assigned")
-                            {
-                                <a href="@($"/worktask/edit/{task.Id}")">
-                                    Rediger
-                                </a>
-                            }
-                        </td>
-                    </tr>
-
-                    @if (selectedTaskId == task.Id)
-                    {
-                        <tr>
-                            <td colspan="6">
-                                <div class="details">
-                                    <p>Kontaktperson: @task.ContactName</p>
-                                    <p>Telefon: @task.ContactPhone</p>
-                                    <p>Note: @task.WorkTaskNote</p>
-                                    <p>Estimeret tid: @task.EstWorkTime min.</p>
-
-                                    @foreach (Room room in task.Rooms)
-                                    {
-                                        <h3>Lokale: @room.Name - Type: @room.Type</h3>
-
-                                        <p>Note: @room.RoomNote</p>
-
-                                        @foreach (CleaningTask cleaningTask in room.CleaningTasks)
-                                        {
-                                            <div>@cleaningTask.Name</div>
-                                        }
-                                    }
-                                </div>
-                            </td>
-                        </tr>
-                    }
-                }
-            </tbody>
-        </table>
-
-        @if (workTasks.Count == 0)
-        {
-            <p>Der er ingen arbejdsopgaver.</p>
-        }
-
-        <p>@message</p>
-
-        <div class="bottom-buttons">
-            <a class="action-button" href="/workcalendar">
-                Se kalender
-            </a>
-        </div>
-
-    </div>
+    <p>Indlæser indhold.</p>
 }
 else
 {
-    <p>Indlæser eller ingen adgang til siden.</p>
+    @if (isAuthorized)
+    {
+        <div class="work-task-overview">
+    
+            <h1>Arbejdsopgaver</h1>
+            <p class="subtitle">
+                Overblik over oprettede og tildelte arbejdsopgaver
+            </p>
+    
+            <div class="top-buttons">
+                <a class="action-button" href="/worktask/create">
+                    + Opret arbejdsopgave
+                </a>
+            </div>
+    
+            <h2>Arbejdsopgaver</h2>
+    
+            <!-- Knap til forrige side -->
+            <div class="pagination">
+                <button type="button"
+                        @onclick="PreviousPage"
+                        disabled="@(currentPage == 1)">
+                    Forrige
+                </button>
+    
+                <!-- Status visning -->
+                @if (workTasks.Count == 0)
+                {
+                    <span>Viser 0 opgaver</span>
+                }
+                else
+                {
+                    int firstTask = (currentPage - 1) * pageSize + 1;
+                    int lastTask = currentPage * pageSize;
+                    if (lastTask > workTasks.Count)
+                    {
+                        lastTask = workTasks.Count;
+                    }
+                    <span>Viser @firstTask til @lastTask af @workTasks.Count opgaver</span>
+                }
+    
+                <!-- Knap til næste side -->
+                <button type="button"
+                        @onclick="NextPage"
+                        disabled="@(currentPage >= GetTotalPages())">
+                    Næste
+                </button>
+            </div>
+    
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Adresse</th>
+                        <th>Dato</th>
+                        <th>Assistent</th>
+                        <th>Status</th>
+                        <th>Handling</th>
+                    </tr>
+                </thead>
+    
+                <tbody>
+                    @foreach (WorkTask task in GetCurrentPageWorkTasks())
+                    {
+                        <tr>
+                            <td>@($"AO-{task.Id:D3}")</td>
+                            <td>@task.Address</td>
+                            <td>@task.PlannedStartTime?.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                            <td>@GetAssistantName(task)</td>
+                            <td>
+                                <span class="task-status @task.Status">
+                                    @taskService.GetStatusText(task.Status)
+                                </span>
+                            </td>
+    
+                            <td>
+                                <button class="text-button"
+                                        @onclick="() => ShowDetails(task.Id)">
+                                    Se detaljer
+                                </button>
+    
+                                @if (task.Status == "Unassigned")
+                                {
+                                    <a href="@($"/worktask/assign/{task.Id}")">
+                                        Tildel
+                                    </a>
+                                }
+    
+                                @if (task.Status == "Unassigned" ||
+                                     task.Status == "Assigned")
+                                {
+                                    <a href="@($"/worktask/edit/{task.Id}")">
+                                        Rediger
+                                    </a>
+                                }
+                            </td>
+                        </tr>
+    
+                        @if (selectedTaskId == task.Id)
+                        {
+                            <tr>
+                                <td colspan="6">
+                                    <div class="details">
+                                        <p>Kontaktperson: @task.ContactName</p>
+                                        <p>Telefon: @task.ContactPhone</p>
+                                        <p>Note: @task.WorkTaskNote</p>
+                                        <p>Estimeret tid: @task.EstWorkTime min.</p>
+    
+                                        @foreach (Room room in task.Rooms)
+                                        {
+                                            <h3>Lokale: @room.Name - Type: @room.Type</h3>
+    
+                                            <p>Note: @room.RoomNote</p>
+    
+                                            @foreach (CleaningTask cleaningTask in room.CleaningTasks)
+                                            {
+                                                <div>@cleaningTask.Name</div>
+                                            }
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+    
+            @if (workTasks.Count == 0)
+            {
+                <p>Der er ingen arbejdsopgaver.</p>
+            }
+    
+            <p>@message</p>
+    
+            <div class="bottom-buttons">
+                <a class="action-button" href="/workcalendar">
+                    Se kalender
+                </a>
+            </div>
+    
+        </div>
+    }
+    else
+    {
+        <p>Ingen adgang til siden.</p>
+    }
 }
 
 @code {
     private List<WorkTask> workTasks = new();
     private List<User> users = new();
-    
+
     private int? selectedTaskId;
     private bool isAuthorized = false;
+    private bool isLoading = true;
     private string message = "";
 
     // visning på siden - index og max antal visninger 
     private int currentPage = 1;
     private const int pageSize = 10;
 
-    // Kontrollerer adgang til siden
+    // Kontrollerer adgang til siden og henter WorkTasks og Users. Når try/catch forløbet afsluttes bliver finally altid udført - også selvom der står return inde i try. 
     protected override async Task OnInitializedAsync()
     {
-        if (await login.IsLoggedIn() == false)
+        try
         {
-            return;
+            if (await login.IsLoggedIn() == false)
+            {
+                return;
+            }
+            if (await login.GetUserRole() != "Manager")
+            {
+                return;
+            }
+            isAuthorized = true;
+            await GetWorkTasks();
+            await GetUsers();
         }
-
-        if (await login.GetUserRole() != "Manager")
+        catch (Exception ex)
         {
-            return;
+            message = "Der opstod en fejl ved indlæsning.";
+
+            Console.WriteLine(ex.Message);
         }
-
-        isAuthorized = true;
-
-        await GetWorkTasks();
-        await GetUsers();
+        finally
+        {
+            isLoading = false;
+        }
     }
 
     // Henter alle arbejdsopgaver og sorterer dem efter status og derefter efter planlagt startdato

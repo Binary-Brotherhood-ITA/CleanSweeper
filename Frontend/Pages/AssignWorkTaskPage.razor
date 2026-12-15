@@ -1,7 +1,5 @@
-
 @page "/worktask/assign/{Id:int}"
 @using Frontend.Components.Shared
-
 @inject HttpClient Http
 @inject LoginService login
 
@@ -36,45 +34,35 @@ else
 }
 
 @code {
-
     // Modtager arbejdsopgavens ID fra URL
     [Parameter]
     public int Id { get; set; }
-
     private WorkTask? workTask;
-
     private List<WorkTask> workTasks = new();
     private List<User> assistants = new();
-
     private bool isAuthorized = false;
     private string message = "";
 
-
-    // Kontrollerer adgang og henter oplysninger
+    // Kontrollerer adgang og henter WorkTasks og Assistants fra backend
     protected override async Task OnInitializedAsync()
     {
         if (await login.IsLoggedIn() == false)
         {
             return;
         }
-
         if (await login.GetUserRole() != "Manager")
         {
             return;
         }
-
         isAuthorized = true;
-
         try
         {
             await GetWorkTasks();
-
             if (workTask == null)
             {
                 message = "Arbejdsopgaven findes ikke.";
                 return;
             }
-
             await GetAssistants();
         }
         catch
@@ -84,13 +72,10 @@ else
         }
     }
 
-
     // Henter alle arbejdsopgaver
     private async Task GetWorkTasks()
     {
-        workTasks = await Http.GetFromJsonAsync<List<WorkTask>>(
-            "api/worktask") ?? new();
-
+        workTasks = await Http.GetFromJsonAsync<List<WorkTask>>("api/worktask") ?? new();
         foreach (WorkTask task in workTasks)
         {
             if (task.Id == Id)
@@ -101,33 +86,29 @@ else
         }
     }
 
-
-    // Henter aktive assistenter
+    /* GetAssistants():
+     * Finder User-objekter, som tilhører assistenter.
+     * 
+     * Henter liste med User-objekter (medarbejderoplysninger)
+     * Henter liste med LoginResponse-objekter (heri ligger rolle)
+     * Gennemgår listen med LoginResponse-objekter:
+     * Hvis Rolle==Assistant og kontoen er aktiv, så gennemgås hver User-objekt for at finde den User, hvis Id matcher. 
+     */
     private async Task GetAssistants()
     {
-        List<User> users =
-            await Http.GetFromJsonAsync<List<User>>(
-                "api/user") ?? new();
-
-        List<LoginResponse> accounts =
-            await Http.GetFromJsonAsync<List<LoginResponse>>(
-                "api/user/accounts") ?? new();
-
+        List<User> users = await Http.GetFromJsonAsync<List<User>>("api/user") ?? new();
+        List<LoginResponse> accounts = await Http.GetFromJsonAsync<List<LoginResponse>>("api/user/accounts") ?? new();
         assistants.Clear();
-
         foreach (LoginResponse account in accounts)
         {
-            if (account.Role == "Assistant")
+            if (account.Role == "Assistant" && account.IsActive)
             {
-                if (account.IsActive)
+                foreach (User user in users)
                 {
-                    foreach (User user in users)
+                    if (user.Id == account.UserID)
                     {
-                        if (user.Id == account.UserID)
-                        {
-                            assistants.Add(user);
-                            break;
-                        }
+                        assistants.Add(user);
+                        break;
                     }
                 }
             }
