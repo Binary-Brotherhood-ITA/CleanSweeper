@@ -31,7 +31,6 @@ namespace Backend.Controllers
         public IActionResult GetAllWorkTasks()
         {
             List<WorkTask> workTasks = wtr.GetAllWorkTasks();
-
             return Ok(workTasks);
         }
         
@@ -40,8 +39,19 @@ namespace Backend.Controllers
         public IActionResult GetCompletedWorkTasks()
         {
             List<WorkTask> workTasks = wtr.GetCompletedWorkTasks();
-
             return Ok(workTasks);
+        }
+
+        // Henter arbejdsopgave via Id
+        [HttpGet("{id:int}")]
+        public IActionResult GetWorkTaskById(int id)
+        {
+            WorkTask? workTask = wtr.GetWorkTaskByID(id);
+            if (workTask == null)
+            {
+                return NotFound("Arbejdsopgaven findes ikke.");
+            }
+            return Ok(workTask);
         }
         
         // Opretter arbejdsopgave

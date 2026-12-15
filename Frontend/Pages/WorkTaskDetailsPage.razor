@@ -157,27 +157,20 @@ else
     {
         try
         {
-            List<WorkTask> tasks = await Http.GetFromJsonAsync<List<WorkTask>>("api/worktask") ?? new();
+            workTask = await Http.GetFromJsonAsync<WorkTask>($"api/worktask/{Id}");
 
-            workTask = null;
-
-            foreach (WorkTask task in tasks)
+            // Kontrollerer, om arbejdsopgaven er tildelt assistenten
+            if (workTask == null || workTask.AssignedToUserID != userID)
             {
-                if (task.Id == Id)
-                {
-                    if (task.AssignedToUserID == userID)
-                    {
-                        workTask = task;
-                        message = "";
-                        return;
-                    }
-                }
+                workTask = null;
+                message = "Arbejdsopgaven blev ikke fundet.";
+                return;
             }
-
-            message = "Arbejdsopgaven blev ikke fundet.";
+            message = "";
         }
         catch
         {
+            workTask = null;
             message = "Kunne ikke hente arbejdsopgaven.";
         }
     }
