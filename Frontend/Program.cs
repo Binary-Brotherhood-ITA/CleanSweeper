@@ -9,9 +9,13 @@ var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
+var apiBaseAddress = builder.HostEnvironment.IsDevelopment()
+    ? "https://localhost:7291/"
+    : builder.HostEnvironment.BaseAddress;
+
 builder.Services.AddScoped(sp => new HttpClient
 {
-    BaseAddress = new Uri("https://localhost:7291/")
+    BaseAddress = new Uri(apiBaseAddress)
 });
 
 builder.Services.AddBlazoredSessionStorage();
