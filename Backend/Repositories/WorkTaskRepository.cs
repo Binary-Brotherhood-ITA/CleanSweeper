@@ -70,8 +70,7 @@ namespace Backend.Repositories
         {
             try
             {
-                UpdateResult result = _worktasks.UpdateOne(
-                    w => w.Id == workTask.Id && (w.Status == "Unassigned" || w.Status == "Assigned"),
+                UpdateResult result = _worktasks.UpdateOne(w => w.Id == workTask.Id && (w.Status == "Unassigned" || w.Status == "Assigned"),
                     Builders<WorkTask>.Update
                         .Set(w => w.Address, workTask.Address)
                         .Set(w => w.ContactName, workTask.ContactName)
@@ -98,9 +97,7 @@ namespace Backend.Repositories
         {
             try
             {
-                DeleteResult result = _worktasks.DeleteOne(
-                    w => w.Id == workTaskId &&
-                         (w.Status == "Unassigned" || w.Status == "Assigned"));
+                DeleteResult result = _worktasks.DeleteOne(w => w.Id == workTaskId && (w.Status == "Unassigned" || w.Status == "Assigned"));
 
                 return result.DeletedCount > 0;
             }
