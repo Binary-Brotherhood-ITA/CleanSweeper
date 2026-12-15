@@ -17,7 +17,7 @@ namespace Core
         [Required(ErrorMessage = "Du skal indtaste estimeret arbejdstid.")]
         [Range(1, 100000, ErrorMessage = "Arbejdstiden skal være større end 0.")]
         public int? EstWorkTime { get; set; }
-        public int? AssignedToUserID { get; set; } = new();
+        public int? AssignedToUserID { get; set; }
         public DateTime? PlannedStartTime { get; set; }
         public DateTime? StartedAt { get; set; }
         public DateTime? CompletedAt { get; set; }

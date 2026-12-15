@@ -284,8 +284,7 @@
     {
         try
         {
-            List<WorkTask>? workTasks =
-                await Http.GetFromJsonAsync<List<WorkTask>>("api/worktask");
+            List<WorkTask>? workTasks = await Http.GetFromJsonAsync<List<WorkTask>>("api/worktask");
 
             if (workTasks != null)
             {
@@ -637,8 +636,7 @@
                 // Opretter en ny arbejdsopgave
                 workTask.CreatedByUserID = await login.GetUserId();
 
-                response = await Http.PostAsJsonAsync(
-                    "api/worktask", workTask);
+                response = await Http.PostAsJsonAsync("api/worktask", workTask);
             }
             else
             {
@@ -650,8 +648,7 @@
                 }
 
                 // Opdaterer den eksisterende arbejdsopgave
-                response = await Http.PutAsJsonAsync(
-                    $"api/worktask/{Id}", workTask);
+                response = await Http.PutAsJsonAsync($"api/worktask/{Id}", workTask);
             }
 
             if (response.IsSuccessStatusCode)
