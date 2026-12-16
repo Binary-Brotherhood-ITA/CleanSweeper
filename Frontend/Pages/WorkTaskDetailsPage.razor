@@ -174,12 +174,17 @@ else
         }
     }
 
-    // Starter eller afslutter arbejdsopgaven
+    /* ChangeStatus(): 
+     * Starter eller afslutter arbejdsopgaven ved at opdaterer WorkTask.Status
+     * Kalder API med WorkTask.Id og UserID
+     * Start: api/worktask/15/start/3
+     * Afslut: api/worktask/15/complete/3
+     */ 
     private async Task ChangeStatus(string action)
     {
         try
         {
-            HttpResponseMessage response = await Http.PutAsJsonAsync($"api/worktask/{Id}/{action}", new { AssistantId = userID });
+            HttpResponseMessage response = await Http.PutAsync($"api/worktask/{Id}/{action}/{userID}", null);
 
             if (response.IsSuccessStatusCode)
             {
