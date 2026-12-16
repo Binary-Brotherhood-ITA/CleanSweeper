@@ -156,6 +156,15 @@ else
                 message = "Arbejdsopgaven blev ikke fundet.";
                 return;
             }
+
+            // Forhindrer adgang til afsluttede arbejdsopgaver
+            if (workTask.Status == "Completed")
+            {
+                workTask = null;
+                message = "Arbejdsopgaven er afsluttet.";
+                return;
+            }
+
             message = "";
         }
         catch

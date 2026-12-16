@@ -161,8 +161,8 @@
                         <tbody>
                         @foreach (WorkTask workTask in displayedWorkTasks)
                         {
-                            <tr class="@(userRole == "Manager" ? "work-task-row-manager" : "work-task-row")"
-                                @onclick="() => OpenWorkTask(workTask.Id)">
+                            <tr class="@(userRole == "Assistant" && workTask.Status != "Completed" ? "work-task-row" : "work-task-row-manager")"
+                                @onclick="() => OpenWorkTask(workTask)">
                                 <td>
                                     @workTask.PlannedStartTime?.ToLocalTime().ToString("ddd dd/MM")
                                 </td>
@@ -438,12 +438,15 @@
         return dailyWorkTasks.OrderBy(workTask => workTask.PlannedStartTime).ToList();
     }
 
-    // Åbner arbejdsopgavens detaljeside, når assistenten trykker på rækken
-    private void OpenWorkTask(int id)
+    // Åbner kun arbejdsopgaven, hvis den ikke er afsluttet
+    private void OpenWorkTask(WorkTask workTask)
     {
         if (userRole == "Assistant")
         {
-            nav.NavigateTo($"/worktask/details/{id}");
+            if (workTask.Status != "Completed")
+            {
+                nav.NavigateTo($"/worktask/details/{workTask.Id}");
+            }
         }
     }
 
