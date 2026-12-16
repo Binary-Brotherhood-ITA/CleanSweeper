@@ -2,6 +2,7 @@
 @using Core
 @inject HttpClient Http
 @inject NavigationManager nav
+@inject WorkTaskService taskService
 
 <!-- Oplysninger om arbejdsopgaven -->
 <div class="work-task-card">
@@ -128,7 +129,7 @@
                             <td>@task.Address</td>
                             <td>@task.PlannedStartTime?.ToLocalTime().ToString("HH:mm")</td>
                             <td>@GetEndTime(task)</td>
-                            <td><span class="task-status @task.Status">@GetStatusText(task.Status)</span></td>
+                            <td><span class="task-status @task.Status">@taskService.GetStatusText(task.Status)</span></td>
                             <td>@(weeklyTime / 60) t. @(weeklyTime % 60) min.</td>
                         </tr>
                     }
@@ -271,27 +272,6 @@ else
 
         DateTime endTime = task.PlannedStartTime.Value.AddMinutes(task.EstWorkTime.Value);
         return endTime.ToLocalTime().ToString("HH:mm");
-    }
-
-    // Oversætter arbejdsopgavens status til dansk
-    private string GetStatusText(string status)
-    {
-        if (status == "Assigned")
-        {
-            return "Planlagt";
-        }
-
-        if (status == "InProgress")
-        {
-            return "Igangværende";
-        }
-
-        if (status == "Completed")
-        {
-            return "Afsluttet";
-        }
-        
-        return "Ikke tildelt";
     }
 
     // Tilføjer eller fjerner en valgt assistent

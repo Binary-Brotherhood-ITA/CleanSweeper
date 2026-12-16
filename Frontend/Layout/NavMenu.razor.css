@@ -30,13 +30,23 @@
 
 /* Menupunkter */
 .menu-links ::deep .menu-link {
-    display: block;
+    display: flex;
+    align-items: center;
     padding: 10px 12px;
     background-color: #f1f8f5;
     color: #17675f;
     text-decoration: none;
     border-radius: 6px;
     font-size: 14px;
+}
+
+/* Ikoner i menupunkterne */
+.menu-links ::deep .menu-icon, 
+.logout-button .menu-icon {
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+    margin-right: 5px;
 }
 
 /* Aktiv side */
@@ -52,20 +62,25 @@
 
 /* Logud placeres nederst */
 .logout-button {
+    display: flex;
+    align-items: center;
+    width: 100%;
     margin-top: auto;
-    margin-right: 0;
-    background-color: #c9e8df;
+    padding: 10px 12px;
+    background-color: #f1f8f5;
     color: #17675f;
     text-align: left;
-    padding: 10px 12px;
     border: none;
     border-radius: 6px;
-    font-weight: 600;
+    font-size: 14px;
+    font-weight: normal;
     cursor: pointer;
 }
-.logout-button ::deep .logout-button:hover {
-    background-color: #d3ebe3;
-}
+
+    /* Når musen er over logud-knappen */
+    .logout-button:hover {
+        background-color: #d3ebe3;
+    }
 
 /* Tilpasser menuen til mindre skærme */
 @media (max-width: 640px) {

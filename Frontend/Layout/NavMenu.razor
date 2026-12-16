@@ -10,46 +10,55 @@
         @if (userRole == "Admin")
         {
             <NavLink class="menu-link" href="/useradmin">
-                Brugeroversigt
+                <img src="/icons/user.svg" alt="" class="menu-icon" />
+                <span>Brugeroversigt</span>
             </NavLink>
         }
         else if (userRole == "Manager")
         {
             <NavLink class="menu-link" href="/dashboard">
-                Dashboard
+                <img src="/icons/layout-dashboard.svg" alt="" class="menu-icon" />
+                <span>Dashboard</span>
             </NavLink>
 
             <NavLink class="menu-link" href="/cleaningtask">
-                Rengøringsopgaver
+                <img src="/icons/mop-sparkles.svg" alt="" class="menu-icon" />
+                <span>Rengøringsopgaver</span>
             </NavLink>
 
             <NavLink class="menu-link" href="/servicepackage">
-                Servicepakker
+                <img src="/icons/square-sparkles.svg" alt="" class="menu-icon" />
+                <span>Servicepakker</span>
             </NavLink>
 
             <NavLink class="menu-link" href="/worktask">
-                Arbejdsopgaver
+                <img src="/icons/clipboard-check.svg" alt="" class="menu-icon" />
+                <span>Arbejdsopgaver</span>
             </NavLink>
 
             <NavLink class="menu-link" href="/workcalendar">
-                Kalender
+                <img src="/icons/calendar-days.svg" alt="" class="menu-icon" />
+                <span>Kalender</span>
             </NavLink>
 
             <NavLink class="menu-link" href="/history">
-                Historik
+                <img src="/icons/history.svg" alt="" class="menu-icon" />
+                <span>Historik</span>
             </NavLink>
         }
         else if (userRole == "Assistant")
         {
             <NavLink class="menu-link" href="/workcalendar">
-                Kalender
+                <img src="/icons/calendar-days.svg" alt="" class="menu-icon" />
+                <span>Kalender</span>
             </NavLink>
         }
 
     </nav>
 
     <button class="logout-button" @onclick="OnClickLogout">
-        Log ud
+        <img src="/icons/log-out.svg" alt="" class="menu-icon" />
+        <span>Log ud</span>
     </button>
 
 </div>
