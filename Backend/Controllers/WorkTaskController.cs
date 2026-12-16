@@ -234,8 +234,7 @@ namespace Backend.Controllers
         [HttpPut("{id}/start")]
         public IActionResult StartWorkTask(int id, WorkTaskActionRequest request)
         {
-            IActionResult? error = ValidateWorkTask(
-                id, request.AssistantId, "Assigned");
+            IActionResult? error = ValidateWorkTask(id, request.AssistantId, "Assigned");
 
             if (error != null)
             {
