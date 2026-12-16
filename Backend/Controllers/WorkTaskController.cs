@@ -229,19 +229,19 @@ namespace Backend.Controllers
                 return StatusCode(500, "Arbejdsopgaven kunne ikke tildeles.");
             }
         }
-        
+
         // Starter assistentens arbejdsopgave
-        [HttpPut("{id}/start")]
-        public IActionResult StartWorkTask(int id, WorkTaskActionRequest request)
+        [HttpPut("{id:int}/start/{assistantId:int}")]
+        public IActionResult StartWorkTask(int id, int assistantId)
         {
-            IActionResult? error = ValidateWorkTask(id, request.AssistantId, "Assigned");
+            IActionResult? error = ValidateWorkTask(id, assistantId, "Assigned");
 
             if (error != null)
             {
                 return error;
             }
 
-            bool started = wtr.StartWorkTask(id, request.AssistantId);
+            bool started = wtr.StartWorkTask(id, assistantId);
 
             if (started)
             {
@@ -254,17 +254,17 @@ namespace Backend.Controllers
         }
         
         // Afslutter assistentens arbejdsopgave
-        [HttpPut("{id}/complete")]
-        public IActionResult CompleteWorkTask(int id, WorkTaskActionRequest request)
+        [HttpPut("{id:int}/complete/{assistantId:int}")]
+        public IActionResult CompleteWorkTask(int id, int assistantId)
         {
-            IActionResult? error = ValidateWorkTask(id, request.AssistantId, "InProgress");
+            IActionResult? error = ValidateWorkTask(id, assistantId, "InProgress");
 
             if (error != null)
             {
                 return error;
             }
 
-            bool completed = wtr.CompleteWorkTask(id, request.AssistantId);
+            bool completed = wtr.CompleteWorkTask(id, assistantId);
 
             if (completed)
             {
@@ -276,7 +276,14 @@ namespace Backend.Controllers
             }
         }
         
-        // Kontrollerer arbejdsopgaven og assistentens konto
+        /* Kontrollerer arbejdsopgaven og assistentens konto
+         * 1. Finder WorkTask via Id
+         *    Undersøger om den findes
+         * 2. Finder bruger via Id
+         *    Undersøger om bruger findes
+         *    Undersøger om bruger har gyldig rolle
+         *    Undersøger om workTask.AssignedToUserID matcher brugers Id
+         */
         private IActionResult? ValidateWorkTask(int id, int assistantId, string requiredStatus)
         {
             WorkTask? workTask = wtr.GetWorkTaskByID(id);
@@ -347,12 +354,5 @@ namespace Backend.Controllers
 
             return null;
         }
-    }
-    
-    // Modtager assistentens ID fra frontend
-    public class WorkTaskActionRequest
-    {
-        [Range(1, int.MaxValue, ErrorMessage = "Ugyldigt assistent-ID.")]
-        public int AssistantId { get; set; }
     }
 }
