@@ -203,6 +203,15 @@ button {
     align-items: center;
     gap: 10px;
 }
+/* Antal rengøringsopgaver i hver pakke
+    0: elementet må ikke vokse.
+    0: elementet må ikke blive mindre.
+    30px: elementet får en fast bredde på 30 pixels.
+*/
+.package-task-summary span {
+    flex: 0 0 20px;
+    text-align: right;
+}
 
 /* Holder knappens tekst på én linje */
 .package-task-summary button {
